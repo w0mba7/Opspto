@@ -344,8 +344,8 @@ async def create_pto_request(request: PTORequestCreate):
             detail=f"Cannot request time off on company holidays: {', '.join(blocked_names)}"
         )
     
-    # For non-sick PTO, check balance
-    if request.pto_type != "sick":
+    # For non-sick/bereavement PTO, check balance
+    if request.pto_type not in ["sick", "bereavement"]:
         balance_key = f"{request.pto_type}_balance"
         if balance_key not in employee:
             raise HTTPException(status_code=400, detail="Invalid PTO type")
@@ -361,7 +361,7 @@ async def create_pto_request(request: PTORequestCreate):
     
     # Check for conflicts (for auto-approval logic)
     conflicts = await check_conflicts(request.dates, request.employee_id)
-    can_auto_approve = len(conflicts) == 0 and request.pto_type != "sick"
+    can_auto_approve = len(conflicts) == 0 and request.pto_type not in ["sick", "bereavement"]
     
     # Create request
     pto_request = PTORequest(
@@ -427,8 +427,8 @@ async def approve_pto_request(request_id: str):
     if pto_request["status"] != "pending":
         raise HTTPException(status_code=400, detail="Request is not pending")
     
-    # Deduct from employee balance (except sick days)
-    if pto_request["pto_type"] != "sick":
+    # Deduct from employee balance (except sick/bereavement days)
+    if pto_request["pto_type"] not in ["sick", "bereavement"]:
         employee = await db.employees.find_one({"id": pto_request["employee_id"]})
         if not employee:
             raise HTTPException(status_code=404, detail="Employee not found")
