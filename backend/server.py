@@ -49,11 +49,12 @@ EMPLOYEES = [
 DEFAULT_PTO = {
     "vacation": 15,
     "mydays": 7,
-    "caregiving": 5
+    "caregiving": 5,
+    "bereavement": 5
 }
 
-# US Holidays for 2026 (pre-populated blackout dates)
-DEFAULT_BLACKOUT_DATES = [
+# US Holidays for 2026 (pre-populated company holidays)
+DEFAULT_COMPANY_HOLIDAYS = [
     {"date": "2026-01-01", "name": "New Year's Day", "is_custom": False},
     {"date": "2026-01-19", "name": "Martin Luther King Jr. Day", "is_custom": False},
     {"date": "2026-02-16", "name": "Presidents' Day", "is_custom": False},
@@ -79,6 +80,7 @@ class Employee(BaseModel):
     vacation_balance: int = DEFAULT_PTO["vacation"]
     mydays_balance: int = DEFAULT_PTO["mydays"]
     caregiving_balance: int = DEFAULT_PTO["caregiving"]
+    bereavement_balance: int = DEFAULT_PTO["bereavement"]
 
 class EmployeeResponse(BaseModel):
     id: str
@@ -87,6 +89,7 @@ class EmployeeResponse(BaseModel):
     vacation_balance: int
     mydays_balance: int
     caregiving_balance: int
+    bereavement_balance: int
 
 class PTORequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -120,18 +123,18 @@ class PTORequestResponse(BaseModel):
     created_at: str
     auto_approved: bool = False
 
-class BlackoutDate(BaseModel):
+class CompanyHoliday(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     date: str
     name: str
     is_custom: bool = True
 
-class BlackoutDateCreate(BaseModel):
+class CompanyHolidayCreate(BaseModel):
     date: str
     name: str
 
-class BlackoutDateResponse(BaseModel):
+class CompanyHolidayResponse(BaseModel):
     id: str
     date: str
     name: str
@@ -227,13 +230,19 @@ async def startup_db_client():
             await db.employees.insert_one(employee.model_dump())
         logging.info("Seeded employees into database")
     
-    # Seed blackout dates if not exist
-    blackout_count = await db.blackout_dates.count_documents({})
-    if blackout_count == 0:
-        for bd in DEFAULT_BLACKOUT_DATES:
-            blackout = BlackoutDate(**bd)
-            await db.blackout_dates.insert_one(blackout.model_dump())
-        logging.info("Seeded blackout dates into database")
+    # Seed company holidays if not exist
+    holiday_count = await db.company_holidays.count_documents({})
+    if holiday_count == 0:
+        for bd in DEFAULT_COMPANY_HOLIDAYS:
+            holiday = CompanyHoliday(**bd)
+            await db.company_holidays.insert_one(holiday.model_dump())
+        logging.info("Seeded company holidays into database")
+    
+    # Add bereavement_balance to existing employees if missing
+    await db.employees.update_many(
+        {"bereavement_balance": {"$exists": False}},
+        {"$set": {"bereavement_balance": DEFAULT_PTO["bereavement"]}}
+    )
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
@@ -324,15 +333,15 @@ async def create_pto_request(request: PTORequestCreate):
     if not employee:
         raise HTTPException(status_code=404, detail="Employee not found")
     
-    # Check for blackout dates
-    blackout_dates = await db.blackout_dates.find({}, {"_id": 0}).to_list(100)
-    blackout_set = {bd["date"] for bd in blackout_dates}
-    blocked_dates = [d for d in request.dates if d in blackout_set]
+    # Check for company holidays
+    company_holidays = await db.company_holidays.find({}, {"_id": 0}).to_list(100)
+    holiday_set = {bd["date"] for bd in company_holidays}
+    blocked_dates = [d for d in request.dates if d in holiday_set]
     if blocked_dates:
-        blocked_names = [next((bd["name"] for bd in blackout_dates if bd["date"] == d), d) for d in blocked_dates]
+        blocked_names = [next((bd["name"] for bd in company_holidays if bd["date"] == d), d) for d in blocked_dates]
         raise HTTPException(
             status_code=400, 
-            detail=f"Cannot request time off on blackout dates: {', '.join(blocked_names)}"
+            detail=f"Cannot request time off on company holidays: {', '.join(blocked_names)}"
         )
     
     # For non-sick PTO, check balance
@@ -467,39 +476,39 @@ async def reject_pto_request(request_id: str):
     
     return {"success": True, "message": "Request rejected"}
 
-# Blackout dates endpoints
-@api_router.get("/blackout-dates", response_model=List[BlackoutDateResponse])
-async def get_blackout_dates():
-    dates = await db.blackout_dates.find({}, {"_id": 0}).to_list(100)
+# Company holidays endpoints
+@api_router.get("/company-holidays", response_model=List[CompanyHolidayResponse])
+async def get_company_holidays():
+    dates = await db.company_holidays.find({}, {"_id": 0}).to_list(100)
     return dates
 
-@api_router.post("/blackout-dates", response_model=BlackoutDateResponse)
-async def create_blackout_date(request: BlackoutDateCreate):
+@api_router.post("/company-holidays", response_model=CompanyHolidayResponse)
+async def create_company_holiday(request: CompanyHolidayCreate):
     # Check if date already exists
-    existing = await db.blackout_dates.find_one({"date": request.date}, {"_id": 0})
+    existing = await db.company_holidays.find_one({"date": request.date}, {"_id": 0})
     if existing:
-        raise HTTPException(status_code=400, detail="Blackout date already exists")
+        raise HTTPException(status_code=400, detail="Company holiday already exists")
     
-    blackout = BlackoutDate(date=request.date, name=request.name, is_custom=True)
-    await db.blackout_dates.insert_one(blackout.model_dump())
-    return blackout.model_dump()
+    holiday = CompanyHoliday(date=request.date, name=request.name, is_custom=True)
+    await db.company_holidays.insert_one(holiday.model_dump())
+    return holiday.model_dump()
 
-@api_router.put("/blackout-dates/{blackout_id}")
-async def update_blackout_date(blackout_id: str, request: BlackoutDateCreate):
-    result = await db.blackout_dates.update_one(
-        {"id": blackout_id},
+@api_router.put("/company-holidays/{holiday_id}")
+async def update_company_holiday(holiday_id: str, request: CompanyHolidayCreate):
+    result = await db.company_holidays.update_one(
+        {"id": holiday_id},
         {"$set": {"date": request.date, "name": request.name}}
     )
     if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Blackout date not found")
-    return {"success": True, "message": "Blackout date updated"}
+        raise HTTPException(status_code=404, detail="Company holiday not found")
+    return {"success": True, "message": "Company holiday updated"}
 
-@api_router.delete("/blackout-dates/{blackout_id}")
-async def delete_blackout_date(blackout_id: str):
-    result = await db.blackout_dates.delete_one({"id": blackout_id})
+@api_router.delete("/company-holidays/{holiday_id}")
+async def delete_company_holiday(holiday_id: str):
+    result = await db.company_holidays.delete_one({"id": holiday_id})
     if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Blackout date not found")
-    return {"success": True, "message": "Blackout date deleted"}
+        raise HTTPException(status_code=404, detail="Company holiday not found")
+    return {"success": True, "message": "Company holiday deleted"}
 
 # Health check
 @api_router.get("/")
