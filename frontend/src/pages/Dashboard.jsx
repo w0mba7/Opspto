@@ -2,11 +2,22 @@ import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { 
   Calendar, 
   ChevronLeft, 
@@ -16,15 +27,19 @@ import {
   Heart, 
   Sparkles,
   X,
-  Check
+  Check,
+  AlertTriangle,
+  Thermometer,
+  Trash2
 } from "lucide-react";
 import { API } from "@/App";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, isToday, getDay, startOfWeek, endOfWeek } from "date-fns";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths, subMonths, isToday, startOfWeek, endOfWeek } from "date-fns";
 
 const PTO_TYPES = [
   { id: "vacation", label: "Vacation", icon: Palmtree, color: "#22d3ee", bgClass: "pto-vacation" },
   { id: "mydays", label: "MyDays", icon: Sparkles, color: "#c084fc", bgClass: "pto-mydays" },
   { id: "caregiving", label: "Caregiving", icon: Heart, color: "#f472b6", bgClass: "pto-caregiving" },
+  { id: "sick", label: "Sick", icon: Thermometer, color: "#fb923c", bgClass: "pto-sick" },
 ];
 
 export default function Dashboard({ user, onLogout }) {
@@ -32,21 +47,29 @@ export default function Dashboard({ user, onLogout }) {
   const [selectedDates, setSelectedDates] = useState([]);
   const [ptoRequests, setPtoRequests] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const [blackoutDates, setBlackoutDates] = useState([]);
   const [showRequestModal, setShowRequestModal] = useState(false);
   const [selectedPtoType, setSelectedPtoType] = useState("vacation");
   const [loading, setLoading] = useState(false);
   const [currentUser, setCurrentUser] = useState(user);
+  const [coverageWarnings, setCoverageWarnings] = useState({});
+  const [cancelDialog, setCancelDialog] = useState({ open: false, request: null });
+  const [myRequests, setMyRequests] = useState([]);
 
   const fetchData = useCallback(async () => {
     try {
-      const [requestsRes, employeesRes, userRes] = await Promise.all([
+      const [requestsRes, employeesRes, userRes, blackoutRes, myRequestsRes] = await Promise.all([
         axios.get(`${API}/pto-requests`),
         axios.get(`${API}/employees`),
-        axios.get(`${API}/employees/${user.id}`)
+        axios.get(`${API}/employees/${user.id}`),
+        axios.get(`${API}/blackout-dates`),
+        axios.get(`${API}/pto-requests/employee/${user.id}`)
       ]);
       setPtoRequests(requestsRes.data);
       setEmployees(employeesRes.data);
       setCurrentUser(userRes.data);
+      setBlackoutDates(blackoutRes.data);
+      setMyRequests(myRequestsRes.data.filter(r => r.status !== "rejected"));
     } catch (error) {
       toast.error("Failed to load data");
     }
@@ -56,8 +79,34 @@ export default function Dashboard({ user, onLogout }) {
     fetchData();
   }, [fetchData]);
 
+  // Check coverage when dates are selected
+  useEffect(() => {
+    const checkCoverage = async () => {
+      if (selectedDates.length > 0) {
+        try {
+          const response = await axios.post(`${API}/coverage-check`, selectedDates);
+          setCoverageWarnings(response.data.conflicts);
+        } catch (error) {
+          console.error("Failed to check coverage");
+        }
+      } else {
+        setCoverageWarnings({});
+      }
+    };
+    checkCoverage();
+  }, [selectedDates]);
+
   const handleDateClick = (date) => {
     const dateStr = format(date, "yyyy-MM-dd");
+    
+    // Check if it's a blackout date
+    const isBlackout = blackoutDates.some(bd => bd.date === dateStr);
+    if (isBlackout) {
+      const blackout = blackoutDates.find(bd => bd.date === dateStr);
+      toast.error(`${blackout.name} - Cannot request time off`);
+      return;
+    }
+    
     setSelectedDates(prev => {
       if (prev.includes(dateStr)) {
         return prev.filter(d => d !== dateStr);
@@ -74,12 +123,18 @@ export default function Dashboard({ user, onLogout }) {
 
     setLoading(true);
     try {
-      await axios.post(`${API}/pto-requests`, {
+      const response = await axios.post(`${API}/pto-requests`, {
         employee_id: user.id,
         dates: selectedDates,
         pto_type: selectedPtoType
       });
-      toast.success("Time off request submitted!");
+      
+      if (response.data.auto_approved) {
+        toast.success("Time off auto-approved! No conflicts detected.");
+      } else {
+        toast.success("Time off request submitted for approval!");
+      }
+      
       setShowRequestModal(false);
       setSelectedDates([]);
       fetchData();
@@ -88,6 +143,17 @@ export default function Dashboard({ user, onLogout }) {
       toast.error(message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCancelRequest = async (request) => {
+    try {
+      await axios.delete(`${API}/pto-requests/${request.id}?employee_id=${user.id}`);
+      toast.success("Request cancelled");
+      setCancelDialog({ open: false, request: null });
+      fetchData();
+    } catch (error) {
+      toast.error("Failed to cancel request");
     }
   };
 
@@ -106,11 +172,14 @@ export default function Dashboard({ user, onLogout }) {
     );
   };
 
-  const getBalanceUsed = (type) => {
-    const approved = ptoRequests.filter(
-      req => req.employee_id === user.id && req.pto_type === type && req.status === "approved"
-    );
-    return approved.reduce((sum, req) => sum + req.dates.length, 0);
+  const isBlackoutDate = (date) => {
+    const dateStr = format(date, "yyyy-MM-dd");
+    return blackoutDates.some(bd => bd.date === dateStr);
+  };
+
+  const getBlackoutInfo = (date) => {
+    const dateStr = format(date, "yyyy-MM-dd");
+    return blackoutDates.find(bd => bd.date === dateStr);
   };
 
   const getPendingDays = (type) => {
@@ -126,20 +195,21 @@ export default function Dashboard({ user, onLogout }) {
     <div className="min-h-screen bg-[#020617]" data-testid="dashboard">
       {/* Header */}
       <header className="bg-[#0f172a] border-b border-[#1e293b] sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-14">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#1e293b] flex items-center justify-center">
-                <Calendar className="w-5 h-5 text-[#38bdf8]" />
+              <div className="w-8 h-8 rounded-lg bg-[#1e293b] flex items-center justify-center">
+                <Calendar className="w-4 h-4 text-[#38bdf8]" />
               </div>
               <div>
-                <h1 className="text-lg font-semibold text-white font-['Outfit']">TeamSync PTO</h1>
+                <h1 className="text-base font-semibold text-white font-['Outfit']">Identity Ops PTO</h1>
                 <p className="text-xs text-[#64748b]">Welcome, {user.name}</p>
               </div>
             </div>
             <Button
               data-testid="logout-btn"
               variant="ghost"
+              size="sm"
               onClick={onLogout}
               className="text-[#94a3b8] hover:text-white hover:bg-[#1e293b]"
             >
@@ -150,79 +220,91 @@ export default function Dashboard({ user, onLogout }) {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Balance Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 stagger-children">
-          <Card className="stat-card vacation" data-testid="vacation-balance-card">
-            <CardContent className="p-5">
+      <main className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        {/* Compact Balance Cards */}
+        <div className="grid grid-cols-3 gap-3 mb-4">
+          <Card className="bg-[#0f172a] border-[#1e293b] border-l-2 border-l-[#22d3ee]" data-testid="vacation-balance-card">
+            <CardContent className="p-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-[#94a3b8] mb-1">Vacation Days</p>
-                  <p className="text-2xl font-bold text-white font-['Outfit']">
-                    {currentUser.vacation_balance}
-                    <span className="text-sm font-normal text-[#64748b] ml-1">/ 15</span>
+                  <p className="text-xs text-[#94a3b8]">Vacation</p>
+                  <p className="text-lg font-bold text-white font-['Outfit']">
+                    {currentUser.vacation_balance}<span className="text-xs font-normal text-[#64748b]">/15</span>
                   </p>
                   {getPendingDays("vacation") > 0 && (
-                    <p className="text-xs text-[#facc15] mt-1">{getPendingDays("vacation")} pending</p>
+                    <p className="text-xs text-[#facc15]">{getPendingDays("vacation")} pending</p>
                   )}
                 </div>
-                <Palmtree className="w-8 h-8 text-[#22d3ee]" />
+                <Palmtree className="w-5 h-5 text-[#22d3ee]" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="stat-card mydays" data-testid="mydays-balance-card">
-            <CardContent className="p-5">
+          <Card className="bg-[#0f172a] border-[#1e293b] border-l-2 border-l-[#c084fc]" data-testid="mydays-balance-card">
+            <CardContent className="p-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-[#94a3b8] mb-1">MyDays</p>
-                  <p className="text-2xl font-bold text-white font-['Outfit']">
-                    {currentUser.mydays_balance}
-                    <span className="text-sm font-normal text-[#64748b] ml-1">/ 7</span>
+                  <p className="text-xs text-[#94a3b8]">MyDays</p>
+                  <p className="text-lg font-bold text-white font-['Outfit']">
+                    {currentUser.mydays_balance}<span className="text-xs font-normal text-[#64748b]">/7</span>
                   </p>
                   {getPendingDays("mydays") > 0 && (
-                    <p className="text-xs text-[#facc15] mt-1">{getPendingDays("mydays")} pending</p>
+                    <p className="text-xs text-[#facc15]">{getPendingDays("mydays")} pending</p>
                   )}
                 </div>
-                <Sparkles className="w-8 h-8 text-[#c084fc]" />
+                <Sparkles className="w-5 h-5 text-[#c084fc]" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="stat-card caregiving" data-testid="caregiving-balance-card">
-            <CardContent className="p-5">
+          <Card className="bg-[#0f172a] border-[#1e293b] border-l-2 border-l-[#f472b6]" data-testid="caregiving-balance-card">
+            <CardContent className="p-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-[#94a3b8] mb-1">Caregiving Days</p>
-                  <p className="text-2xl font-bold text-white font-['Outfit']">
-                    {currentUser.caregiving_balance}
-                    <span className="text-sm font-normal text-[#64748b] ml-1">/ 5</span>
+                  <p className="text-xs text-[#94a3b8]">Caregiving</p>
+                  <p className="text-lg font-bold text-white font-['Outfit']">
+                    {currentUser.caregiving_balance}<span className="text-xs font-normal text-[#64748b]">/5</span>
                   </p>
                   {getPendingDays("caregiving") > 0 && (
-                    <p className="text-xs text-[#facc15] mt-1">{getPendingDays("caregiving")} pending</p>
+                    <p className="text-xs text-[#facc15]">{getPendingDays("caregiving")} pending</p>
                   )}
                 </div>
-                <Heart className="w-8 h-8 text-[#f472b6]" />
+                <Heart className="w-5 h-5 text-[#f472b6]" />
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Calendar Section */}
+        {/* Coverage Warning */}
+        {Object.keys(coverageWarnings).length > 0 && (
+          <div className="mb-4 p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg flex items-start gap-3" data-testid="coverage-warning">
+            <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-medium text-amber-500">Coverage Warning</p>
+              <p className="text-xs text-[#94a3b8]">
+                Others are already off on: {Object.entries(coverageWarnings).map(([date, names]) => 
+                  `${format(new Date(date), "MMM d")} (${names.join(", ")})`
+                ).join("; ")}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Calendar Section - Larger */}
         <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="calendar-card">
-          <CardHeader className="border-b border-[#1e293b]">
+          <div className="border-b border-[#1e293b] px-4 py-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3">
                 <Button
                   data-testid="prev-month-btn"
                   variant="ghost"
                   size="icon"
                   onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
-                  className="text-[#94a3b8] hover:text-white hover:bg-[#1e293b]"
+                  className="text-[#94a3b8] hover:text-white hover:bg-[#1e293b] h-8 w-8"
                 >
-                  <ChevronLeft className="w-5 h-5" />
+                  <ChevronLeft className="w-4 h-4" />
                 </Button>
-                <h2 className="text-xl font-semibold text-white font-['Outfit'] min-w-[180px] text-center">
+                <h2 className="text-lg font-semibold text-white font-['Outfit'] min-w-[160px] text-center">
                   {format(currentMonth, "MMMM yyyy")}
                 </h2>
                 <Button
@@ -230,25 +312,25 @@ export default function Dashboard({ user, onLogout }) {
                   variant="ghost"
                   size="icon"
                   onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
-                  className="text-[#94a3b8] hover:text-white hover:bg-[#1e293b]"
+                  className="text-[#94a3b8] hover:text-white hover:bg-[#1e293b] h-8 w-8"
                 >
-                  <ChevronRight className="w-5 h-5" />
+                  <ChevronRight className="w-4 h-4" />
                 </Button>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 {selectedDates.length > 0 && (
                   <>
                     <span className="text-sm text-[#94a3b8]">
-                      {selectedDates.length} day{selectedDates.length > 1 ? "s" : ""} selected
+                      {selectedDates.length} day{selectedDates.length > 1 ? "s" : ""}
                     </span>
                     <Button
                       data-testid="clear-selection-btn"
                       variant="outline"
                       size="sm"
                       onClick={() => setSelectedDates([])}
-                      className="border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]"
+                      className="border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b] h-8"
                     >
-                      <X className="w-4 h-4 mr-1" />
+                      <X className="w-3 h-3 mr-1" />
                       Clear
                     </Button>
                   </>
@@ -257,72 +339,83 @@ export default function Dashboard({ user, onLogout }) {
                   data-testid="request-time-off-btn"
                   onClick={() => setShowRequestModal(true)}
                   disabled={selectedDates.length === 0}
-                  className="bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#020617] font-semibold btn-glow"
+                  size="sm"
+                  className="bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#020617] font-semibold btn-glow h-8"
                 >
                   Request Time Off
                 </Button>
               </div>
             </div>
-          </CardHeader>
-          <CardContent className="p-6">
+          </div>
+          
+          <div className="p-4">
             {/* Legend */}
-            <div className="flex flex-wrap gap-4 mb-6">
+            <div className="flex flex-wrap gap-4 mb-4 text-xs">
               {PTO_TYPES.map(type => (
-                <div key={type.id} className="flex items-center gap-2">
-                  <div className={`w-3 h-3 rounded-full`} style={{ backgroundColor: type.color }} />
-                  <span className="text-sm text-[#94a3b8]">{type.label}</span>
+                <div key={type.id} className="flex items-center gap-1.5">
+                  <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: type.color }} />
+                  <span className="text-[#94a3b8]">{type.label}</span>
                 </div>
               ))}
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full border-2 border-dashed border-[#facc15]" />
-                <span className="text-sm text-[#94a3b8]">Pending</span>
+              <div className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-full border-2 border-dashed border-[#facc15]" />
+                <span className="text-[#94a3b8]">Pending</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded bg-red-500/30" />
+                <span className="text-[#94a3b8]">Blackout</span>
               </div>
             </div>
 
             {/* Week Day Headers */}
             <div className="calendar-header">
               {weekDays.map(day => (
-                <div key={day} className="text-center text-sm font-medium text-[#64748b] py-2">
+                <div key={day} className="text-center text-xs font-medium text-[#64748b] py-2">
                   {day}
                 </div>
               ))}
             </div>
 
-            {/* Calendar Grid */}
+            {/* Calendar Grid - Larger Cells */}
             <div className="calendar-grid" data-testid="calendar-grid">
               {getDaysInMonth().map((day, index) => {
                 const dateStr = format(day, "yyyy-MM-dd");
                 const ptoEvents = getPtoForDate(day);
                 const isSelected = selectedDates.includes(dateStr);
                 const isCurrentMonth = isSameMonth(day, currentMonth);
+                const blackout = isBlackoutDate(day);
+                const blackoutInfo = getBlackoutInfo(day);
 
                 return (
                   <div
                     key={index}
                     data-testid={`calendar-day-${dateStr}`}
-                    onClick={() => isCurrentMonth && handleDateClick(day)}
-                    className={`day-cell ${isSelected ? "selected" : ""} ${
+                    onClick={() => isCurrentMonth && !blackout && handleDateClick(day)}
+                    className={`day-cell-large ${isSelected ? "selected" : ""} ${
                       isToday(day) ? "today" : ""
-                    } ${!isCurrentMonth ? "other-month" : ""}`}
+                    } ${!isCurrentMonth ? "other-month" : ""} ${blackout ? "blackout" : ""}`}
                   >
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center justify-between mb-1">
                       <span className={`text-sm font-medium ${
-                        isToday(day) ? "text-[#818cf8]" : "text-[#f8fafc]"
+                        blackout ? "text-red-400" : isToday(day) ? "text-[#818cf8]" : "text-[#f8fafc]"
                       }`}>
                         {format(day, "d")}
                       </span>
-                      {isSelected && (
-                        <Check className="w-4 h-4 text-[#38bdf8]" />
-                      )}
+                      {isSelected && <Check className="w-3 h-3 text-[#38bdf8]" />}
                     </div>
-                    <ScrollArea className="h-[60px]">
+                    {blackout && (
+                      <div className="text-[10px] text-red-400 truncate mb-1" title={blackoutInfo?.name}>
+                        {blackoutInfo?.name}
+                      </div>
+                    )}
+                    <ScrollArea className="h-[80px]">
                       <div className="space-y-1">
-                        {ptoEvents.slice(0, 3).map((event, idx) => {
+                        {ptoEvents.slice(0, 4).map((event, idx) => {
                           const typeConfig = PTO_TYPES.find(t => t.id === event.pto_type);
                           return (
                             <div
                               key={idx}
-                              className={`pto-pill text-xs px-2 py-0.5 rounded truncate ${
+                              className={`pto-pill text-[10px] px-1.5 py-0.5 rounded truncate ${
                                 event.status === "pending" ? "pto-pending pending-pulse" : typeConfig?.bgClass
                               }`}
                               title={`${event.employee_name} - ${event.pto_type}${event.status === "pending" ? " (pending)" : ""}`}
@@ -331,9 +424,9 @@ export default function Dashboard({ user, onLogout }) {
                             </div>
                           );
                         })}
-                        {ptoEvents.length > 3 && (
-                          <div className="text-xs text-[#64748b] px-2">
-                            +{ptoEvents.length - 3} more
+                        {ptoEvents.length > 4 && (
+                          <div className="text-[10px] text-[#64748b] px-1">
+                            +{ptoEvents.length - 4} more
                           </div>
                         )}
                       </div>
@@ -342,8 +435,59 @@ export default function Dashboard({ user, onLogout }) {
                 );
               })}
             </div>
-          </CardContent>
+          </div>
         </Card>
+
+        {/* My Requests */}
+        {myRequests.length > 0 && (
+          <Card className="bg-[#0f172a] border-[#1e293b] mt-4" data-testid="my-requests-card">
+            <div className="border-b border-[#1e293b] px-4 py-3">
+              <h3 className="text-sm font-semibold text-white font-['Outfit']">My Requests</h3>
+            </div>
+            <div className="p-3">
+              <div className="space-y-2">
+                {myRequests.slice(0, 5).map(req => {
+                  const typeConfig = PTO_TYPES.find(t => t.id === req.pto_type);
+                  return (
+                    <div key={req.id} className="flex items-center justify-between p-2 bg-[#1e293b]/50 rounded-lg" data-testid={`my-request-${req.id}`}>
+                      <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-1.5">
+                          {typeConfig && <typeConfig.icon className="w-3.5 h-3.5" style={{ color: typeConfig.color }} />}
+                          <span className="text-sm text-white">{typeConfig?.label}</span>
+                        </div>
+                        <span className="text-xs text-[#64748b]">
+                          {req.dates.length} day{req.dates.length > 1 ? "s" : ""} • {format(new Date(req.dates[0]), "MMM d")}
+                          {req.dates.length > 1 && ` - ${format(new Date(req.dates[req.dates.length - 1]), "MMM d")}`}
+                        </span>
+                        {req.auto_approved && (
+                          <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/50 text-[10px]">Auto</Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge className={
+                          req.status === "approved" 
+                            ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/50" 
+                            : "bg-yellow-500/20 text-yellow-400 border-yellow-500/50"
+                        }>
+                          {req.status}
+                        </Badge>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-[#64748b] hover:text-red-400 hover:bg-red-500/10"
+                          onClick={() => setCancelDialog({ open: true, request: req })}
+                          data-testid={`cancel-request-${req.id}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </Card>
+        )}
       </main>
 
       {/* Request Modal */}
@@ -353,14 +497,14 @@ export default function Dashboard({ user, onLogout }) {
             <DialogTitle className="text-xl font-['Outfit']">Request Time Off</DialogTitle>
           </DialogHeader>
           
-          <div className="space-y-6 py-4">
+          <div className="space-y-5 py-4">
             <div>
               <p className="text-sm text-[#94a3b8] mb-2">Selected Dates</p>
               <div className="flex flex-wrap gap-2">
                 {selectedDates.map(date => (
                   <span 
                     key={date}
-                    className="px-3 py-1 bg-[#1e293b] rounded-full text-sm text-[#f8fafc]"
+                    className="px-2 py-1 bg-[#1e293b] rounded-full text-xs text-[#f8fafc]"
                   >
                     {format(new Date(date), "MMM d")}
                   </span>
@@ -368,22 +512,34 @@ export default function Dashboard({ user, onLogout }) {
               </div>
             </div>
 
+            {Object.keys(coverageWarnings).length > 0 && (
+              <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg">
+                <div className="flex items-center gap-2 text-amber-500">
+                  <AlertTriangle className="w-4 h-4" />
+                  <span className="text-sm font-medium">Coverage Conflict</span>
+                </div>
+                <p className="text-xs text-[#94a3b8] mt-1">
+                  Some dates overlap with other team members' time off. Request will need admin approval.
+                </p>
+              </div>
+            )}
+
             <div>
               <p className="text-sm text-[#94a3b8] mb-3">Type of Time Off</p>
               <RadioGroup 
                 value={selectedPtoType} 
                 onValueChange={setSelectedPtoType}
-                className="grid grid-cols-1 gap-3"
+                className="grid grid-cols-1 gap-2"
               >
                 {PTO_TYPES.map(type => {
                   const Icon = type.icon;
-                  const balance = currentUser[`${type.id}_balance`];
+                  const balance = type.id === "sick" ? "∞" : currentUser[`${type.id}_balance`];
                   return (
                     <Label
                       key={type.id}
                       htmlFor={type.id}
                       data-testid={`pto-type-${type.id}`}
-                      className={`type-option flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all duration-200 ${
+                      className={`type-option flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all duration-200 ${
                         selectedPtoType === type.id
                           ? "border-2 selected"
                           : "border-[#1e293b] hover:border-[#334155]"
@@ -395,17 +551,19 @@ export default function Dashboard({ user, onLogout }) {
                     >
                       <RadioGroupItem value={type.id} id={type.id} className="sr-only" />
                       <div 
-                        className="w-10 h-10 rounded-lg flex items-center justify-center"
+                        className="w-8 h-8 rounded-lg flex items-center justify-center"
                         style={{ backgroundColor: `${type.color}20` }}
                       >
-                        <Icon className="w-5 h-5" style={{ color: type.color }} />
+                        <Icon className="w-4 h-4" style={{ color: type.color }} />
                       </div>
                       <div className="flex-1">
-                        <p className="font-medium text-white">{type.label}</p>
-                        <p className="text-sm text-[#64748b]">{balance} days available</p>
+                        <p className="font-medium text-white text-sm">{type.label}</p>
+                        <p className="text-xs text-[#64748b]">
+                          {type.id === "sick" ? "Unlimited (use responsibly)" : `${balance} days available`}
+                        </p>
                       </div>
                       {selectedPtoType === type.id && (
-                        <Check className="w-5 h-5" style={{ color: type.color }} />
+                        <Check className="w-4 h-4" style={{ color: type.color }} />
                       )}
                     </Label>
                   );
@@ -414,7 +572,7 @@ export default function Dashboard({ user, onLogout }) {
             </div>
           </div>
 
-          <DialogFooter className="gap-3">
+          <DialogFooter className="gap-2">
             <Button
               data-testid="cancel-request-btn"
               variant="outline"
@@ -434,6 +592,34 @@ export default function Dashboard({ user, onLogout }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Cancel Request Dialog */}
+      <AlertDialog open={cancelDialog.open} onOpenChange={(open) => !open && setCancelDialog({ open: false, request: null })}>
+        <AlertDialogContent className="bg-[#0f172a] border-[#1e293b]" data-testid="cancel-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-white font-['Outfit']">Cancel Request?</AlertDialogTitle>
+            <AlertDialogDescription className="text-[#94a3b8]">
+              {cancelDialog.request && (
+                <>
+                  This will cancel your {cancelDialog.request.pto_type} request for {cancelDialog.request.dates.length} day(s).
+                  {cancelDialog.request.status === "approved" && " Your balance will be refunded."}
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]">
+              Keep Request
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => handleCancelRequest(cancelDialog.request)}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              Cancel Request
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
