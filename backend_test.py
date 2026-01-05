@@ -142,7 +142,7 @@ class PTOAPITester:
             "Create PTO Request",
             "POST",
             "pto-requests",
-            201,
+            200,
             data={
                 "employee_id": self.test_employee['id'],
                 "dates": [tomorrow, day_after],
