@@ -112,6 +112,11 @@ class LoginRequest(BaseModel):
 class AdminLoginRequest(BaseModel):
     pin: str
 
+class AdminPTOCreate(BaseModel):
+    employee_id: str
+    dates: List[str]
+    pto_type: str
+
 class PTORequestResponse(BaseModel):
     id: str
     employee_id: str
@@ -512,6 +517,61 @@ async def delete_company_holiday(holiday_id: str):
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Company holiday not found")
     return {"success": True, "message": "Company holiday deleted"}
+
+# Admin manually add PTO for employee
+@api_router.post("/admin/add-pto", response_model=PTORequestResponse)
+async def admin_add_pto(request: AdminPTOCreate):
+    # Get employee
+    employee = await db.employees.find_one({"id": request.employee_id}, {"_id": 0})
+    if not employee:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    
+    # Check for company holidays
+    company_holidays = await db.company_holidays.find({}, {"_id": 0}).to_list(100)
+    holiday_set = {bd["date"] for bd in company_holidays}
+    blocked_dates = [d for d in request.dates if d in holiday_set]
+    if blocked_dates:
+        blocked_names = [next((bd["name"] for bd in company_holidays if bd["date"] == d), d) for d in blocked_dates]
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Cannot add time off on company holidays: {', '.join(blocked_names)}"
+        )
+    
+    # For non-sick/bereavement PTO, check and deduct balance
+    if request.pto_type not in ["sick", "bereavement"]:
+        balance_key = f"{request.pto_type}_balance"
+        if balance_key not in employee:
+            raise HTTPException(status_code=400, detail="Invalid PTO type")
+        
+        current_balance = employee[balance_key]
+        days_requested = len(request.dates)
+        
+        if days_requested > current_balance:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Insufficient {request.pto_type} balance. Available: {current_balance}, Requested: {days_requested}"
+            )
+        
+        # Deduct balance
+        new_balance = current_balance - days_requested
+        await db.employees.update_one(
+            {"id": request.employee_id},
+            {"$set": {balance_key: new_balance}}
+        )
+    
+    # Create approved request directly
+    pto_request = PTORequest(
+        employee_id=request.employee_id,
+        employee_name=employee["name"],
+        dates=request.dates,
+        pto_type=request.pto_type,
+        status="approved",
+        auto_approved=False
+    )
+    
+    await db.pto_requests.insert_one(pto_request.model_dump())
+    
+    return pto_request.model_dump()
 
 # Clean duplicate PTO requests (admin utility)
 @api_router.delete("/admin/cleanup-duplicates")
