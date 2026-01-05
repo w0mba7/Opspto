@@ -510,6 +510,27 @@ async def delete_company_holiday(holiday_id: str):
         raise HTTPException(status_code=404, detail="Company holiday not found")
     return {"success": True, "message": "Company holiday deleted"}
 
+# Clean duplicate PTO requests (admin utility)
+@api_router.delete("/admin/cleanup-duplicates")
+async def cleanup_duplicate_requests():
+    all_requests = await db.pto_requests.find({}, {"_id": 0}).to_list(1000)
+    
+    seen = {}
+    duplicates = []
+    
+    for req in all_requests:
+        key = f"{req['employee_id']}_{req['pto_type']}_{','.join(sorted(req['dates']))}"
+        if key in seen:
+            duplicates.append(req['id'])
+        else:
+            seen[key] = req['id']
+    
+    # Delete duplicates
+    for dup_id in duplicates:
+        await db.pto_requests.delete_one({"id": dup_id})
+    
+    return {"success": True, "removed": len(duplicates), "duplicate_ids": duplicates}
+
 # Health check
 @api_router.get("/")
 async def root():

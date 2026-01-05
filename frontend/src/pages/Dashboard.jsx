@@ -169,9 +169,18 @@ export default function Dashboard({ user, onLogout }) {
 
   const getPtoForDate = (date) => {
     const dateStr = format(date, "yyyy-MM-dd");
-    return ptoRequests.filter(req => 
+    const dayRequests = ptoRequests.filter(req => 
       req.dates.includes(dateStr) && req.status !== "rejected"
     );
+    
+    // Remove duplicates - keep only one entry per employee per type
+    const seen = new Set();
+    return dayRequests.filter(req => {
+      const key = `${req.employee_id}_${req.pto_type}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   };
 
   const isCompanyHoliday = (date) => {
@@ -364,7 +373,7 @@ export default function Dashboard({ user, onLogout }) {
                 <span className="text-[#94a3b8]">Pending</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded bg-red-500/30" />
+                <div className="w-2.5 h-2.5 rounded bg-amber-500/30" />
                 <span className="text-[#94a3b8]">Holiday</span>
               </div>
             </div>
@@ -399,14 +408,14 @@ export default function Dashboard({ user, onLogout }) {
                   >
                     <div className="flex items-center justify-between mb-1">
                       <span className={`text-sm font-medium ${
-                        holiday ? "text-red-400" : isToday(day) ? "text-[#818cf8]" : "text-[#f8fafc]"
+                        holiday ? "text-amber-400" : isToday(day) ? "text-[#818cf8]" : "text-[#f8fafc]"
                       }`}>
                         {format(day, "d")}
                       </span>
                       {isSelected && <Check className="w-3 h-3 text-[#38bdf8]" />}
                     </div>
                     {holiday && (
-                      <div className="text-[10px] text-red-400 truncate mb-1" title={holidayInfo?.name}>
+                      <div className="text-[10px] text-amber-400 truncate mb-1" title={holidayInfo?.name}>
                         {holidayInfo?.name}
                       </div>
                     )}
