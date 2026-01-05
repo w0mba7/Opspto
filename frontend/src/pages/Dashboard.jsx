@@ -373,7 +373,7 @@ export default function Dashboard({ user, onLogout }) {
                 <span className="text-[#94a3b8]">Pending</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded bg-amber-500/30" />
+                <div className="w-2.5 h-2.5 rounded bg-violet-500/30" />
                 <span className="text-[#94a3b8]">Holiday</span>
               </div>
             </div>
@@ -408,14 +408,14 @@ export default function Dashboard({ user, onLogout }) {
                   >
                     <div className="flex items-center justify-between mb-1">
                       <span className={`text-sm font-medium ${
-                        holiday ? "text-amber-400" : isToday(day) ? "text-[#818cf8]" : "text-[#f8fafc]"
+                        holiday ? "text-violet-400" : isToday(day) ? "text-[#818cf8]" : "text-[#f8fafc]"
                       }`}>
                         {format(day, "d")}
                       </span>
                       {isSelected && <Check className="w-3 h-3 text-[#38bdf8]" />}
                     </div>
                     {holiday && (
-                      <div className="text-[10px] text-amber-400 truncate mb-1" title={holidayInfo?.name}>
+                      <div className="text-[10px] text-violet-400 truncate mb-1" title={holidayInfo?.name}>
                         {holidayInfo?.name}
                       </div>
                     )}
@@ -423,15 +423,34 @@ export default function Dashboard({ user, onLogout }) {
                       <div className="space-y-1">
                         {ptoEvents.slice(0, 4).map((event, idx) => {
                           const typeConfig = PTO_TYPES.find(t => t.id === event.pto_type);
+                          // Unique colors per employee
+                          const employeeColors = {
+                            'Alex': { bg: 'rgba(34, 211, 238, 0.2)', text: '#22d3ee', border: '#0891b2' },
+                            'Dino': { bg: 'rgba(168, 85, 247, 0.2)', text: '#a855f7', border: '#7c3aed' },
+                            'Grant': { bg: 'rgba(34, 197, 94, 0.2)', text: '#22c55e', border: '#16a34a' },
+                            'Kris': { bg: 'rgba(244, 114, 182, 0.2)', text: '#f472b6', border: '#db2777' },
+                            'Leon': { bg: 'rgba(251, 146, 60, 0.2)', text: '#fb923c', border: '#ea580c' },
+                            'Nicole': { bg: 'rgba(96, 165, 250, 0.2)', text: '#60a5fa', border: '#2563eb' },
+                            'Rob': { bg: 'rgba(74, 222, 128, 0.2)', text: '#4ade80', border: '#22c55e' },
+                            'Sam': { bg: 'rgba(251, 207, 232, 0.2)', text: '#fbcfe8', border: '#f9a8d4' },
+                          };
+                          const firstName = event.employee_name.split(" ")[0];
+                          const empColor = employeeColors[firstName] || { bg: 'rgba(148, 163, 184, 0.2)', text: '#94a3b8', border: '#64748b' };
+                          
+                          const isPending = event.status === "pending";
+                          
                           return (
                             <div
                               key={idx}
-                              className={`pto-pill text-[10px] px-1.5 py-0.5 rounded truncate ${
-                                event.status === "pending" ? "pto-pending pending-pulse" : typeConfig?.bgClass
-                              }`}
-                              title={`${event.employee_name} - ${event.pto_type}${event.status === "pending" ? " (pending)" : ""}`}
+                              className="pto-pill text-[10px] px-1.5 py-0.5 rounded truncate"
+                              style={{
+                                backgroundColor: isPending ? 'rgba(250, 204, 21, 0.1)' : empColor.bg,
+                                color: isPending ? '#facc15' : empColor.text,
+                                border: isPending ? '1px dashed #ca8a04' : `1px solid ${empColor.border}`,
+                              }}
+                              title={`${event.employee_name} - ${event.pto_type}${isPending ? " (pending)" : ""}`}
                             >
-                              {event.employee_name.split(" ")[0]}
+                              {firstName}
                             </div>
                           );
                         })}
