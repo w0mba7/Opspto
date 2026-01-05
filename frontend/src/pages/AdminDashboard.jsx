@@ -216,7 +216,7 @@ export default function AdminDashboard({ onLogout }) {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
           <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="pending-count-card">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -298,7 +298,7 @@ export default function AdminDashboard({ onLogout }) {
                 ) : (
                   <ScrollArea className="max-h-[300px]">
                     <table className="admin-table">
-                      <thead>
+                      <thead className="hidden md:table-header-group">
                         <tr>
                           <th>Employee</th>
                           <th>Type</th>
@@ -312,29 +312,38 @@ export default function AdminDashboard({ onLogout }) {
                           const config = PTO_CONFIG[request.pto_type];
                           const Icon = config?.icon || Calendar;
                           return (
-                            <tr key={request.id} data-testid={`pending-request-${request.id}`}>
-                              <td>
+                            <tr key={request.id} data-testid={`pending-request-${request.id}`} className="md:table-row flex flex-col md:flex-row border-b border-[#1e293b] md:border-0 py-3 md:py-0">
+                              <td className="md:table-cell flex justify-between items-center md:block py-1 md:py-3">
+                                <span className="text-[#64748b] text-xs md:hidden">Employee</span>
                                 <span className="text-white font-medium text-sm">{request.employee_name}</span>
                               </td>
-                              <td>
+                              <td className="md:table-cell flex justify-between items-center md:block py-1 md:py-3">
+                                <span className="text-[#64748b] text-xs md:hidden">Type</span>
                                 <div className="flex items-center gap-1.5">
                                   <Icon className="w-3.5 h-3.5" style={{ color: config?.color }} />
                                   <span className="text-sm" style={{ color: config?.color }}>{config?.label}</span>
                                 </div>
                               </td>
-                              <td className="text-[#f8fafc] text-sm">{formatDates(request.dates)}</td>
-                              <td className="text-[#f8fafc] text-sm">{request.dates.length}</td>
-                              <td className="text-right">
-                                <div className="flex items-center justify-end gap-1.5">
+                              <td className="md:table-cell flex justify-between items-center md:block py-1 md:py-3">
+                                <span className="text-[#64748b] text-xs md:hidden">Dates</span>
+                                <span className="text-[#f8fafc] text-sm">{formatDates(request.dates)}</span>
+                              </td>
+                              <td className="md:table-cell flex justify-between items-center md:block py-1 md:py-3">
+                                <span className="text-[#64748b] text-xs md:hidden">Days</span>
+                                <span className="text-[#f8fafc] text-sm">{request.dates.length}</span>
+                              </td>
+                              <td className="md:table-cell flex justify-end items-center md:block py-2 md:py-3 md:text-right">
+                                <div className="flex items-center justify-end gap-2">
                                   <Button
                                     data-testid={`approve-btn-${request.id}`}
                                     size="sm"
                                     onClick={() => setConfirmDialog({ open: true, type: "approve", request })}
                                     disabled={actionLoading === request.id}
-                                    className="bg-emerald-600 hover:bg-emerald-700 text-white h-7 px-2 text-xs"
+                                    className="bg-emerald-600 hover:bg-emerald-700 text-white h-8 md:h-7 px-3 md:px-2 text-xs"
                                   >
-                                    <Check className="w-3 h-3 mr-1" />
-                                    Approve
+                                    <Check className="w-3.5 h-3.5 md:w-3 md:h-3 md:mr-1" />
+                                    <span className="hidden md:inline">Approve</span>
+                                    <span className="md:hidden ml-1">Approve</span>
                                   </Button>
                                   <Button
                                     data-testid={`reject-btn-${request.id}`}
@@ -342,10 +351,11 @@ export default function AdminDashboard({ onLogout }) {
                                     variant="outline"
                                     onClick={() => setConfirmDialog({ open: true, type: "reject", request })}
                                     disabled={actionLoading === request.id}
-                                    className="border-red-500/50 text-red-400 hover:bg-red-500/20 h-7 px-2 text-xs"
+                                    className="border-red-500/50 text-red-400 hover:bg-red-500/20 h-8 md:h-7 px-3 md:px-2 text-xs"
                                   >
-                                    <X className="w-3 h-3 mr-1" />
-                                    Reject
+                                    <X className="w-3.5 h-3.5 md:w-3 md:h-3 md:mr-1" />
+                                    <span className="hidden md:inline">Reject</span>
+                                    <span className="md:hidden ml-1">Reject</span>
                                   </Button>
                                 </div>
                               </td>
