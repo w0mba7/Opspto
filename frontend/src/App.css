@@ -203,6 +203,17 @@
 [class*="emergent"],
 [data-emergent],
 div[style*="Made with Emergent"],
-a[href*="emergent.sh"] {
+a[href*="emergent.sh"],
+iframe[src*="emergent"],
+div:has(> a[href*="emergent"]),
+div:has(img[alt*="Emergent"]) {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* Target the specific badge position */
+body > div:last-child:not(#root):not(.Toaster) {
     display: none !important;
 }
