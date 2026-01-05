@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,7 +27,13 @@ import {
   Palmtree,
   Sparkles,
   Heart,
-  RefreshCw
+  RefreshCw,
+  Thermometer,
+  CalendarOff,
+  Plus,
+  Pencil,
+  Trash2,
+  Zap
 } from "lucide-react";
 import { API } from "@/App";
 import { format } from "date-fns";
@@ -34,27 +42,34 @@ const PTO_CONFIG = {
   vacation: { label: "Vacation", icon: Palmtree, color: "#22d3ee" },
   mydays: { label: "MyDays", icon: Sparkles, color: "#c084fc" },
   caregiving: { label: "Caregiving", icon: Heart, color: "#f472b6" },
+  sick: { label: "Sick", icon: Thermometer, color: "#fb923c" },
 };
 
 export default function AdminDashboard({ onLogout }) {
   const [pendingRequests, setPendingRequests] = useState([]);
   const [allRequests, setAllRequests] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const [blackoutDates, setBlackoutDates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
   const [confirmDialog, setConfirmDialog] = useState({ open: false, type: null, request: null });
+  const [blackoutModal, setBlackoutModal] = useState({ open: false, mode: "add", date: null });
+  const [newBlackout, setNewBlackout] = useState({ date: "", name: "" });
+  const [deleteBlackoutDialog, setDeleteBlackoutDialog] = useState({ open: false, blackout: null });
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [pendingRes, allRes, employeesRes] = await Promise.all([
+      const [pendingRes, allRes, employeesRes, blackoutRes] = await Promise.all([
         axios.get(`${API}/admin/pending`),
         axios.get(`${API}/pto-requests`),
-        axios.get(`${API}/employees`)
+        axios.get(`${API}/employees`),
+        axios.get(`${API}/blackout-dates`)
       ]);
       setPendingRequests(pendingRes.data);
       setAllRequests(allRes.data);
       setEmployees(employeesRes.data);
+      setBlackoutDates(blackoutRes.data.sort((a, b) => a.date.localeCompare(b.date)));
     } catch (error) {
       toast.error("Failed to load data");
     } finally {
@@ -95,6 +110,38 @@ export default function AdminDashboard({ onLogout }) {
     }
   };
 
+  const handleAddBlackout = async () => {
+    if (!newBlackout.date || !newBlackout.name) {
+      toast.error("Please fill in all fields");
+      return;
+    }
+    try {
+      if (blackoutModal.mode === "edit") {
+        await axios.put(`${API}/blackout-dates/${blackoutModal.date.id}`, newBlackout);
+        toast.success("Blackout date updated");
+      } else {
+        await axios.post(`${API}/blackout-dates`, newBlackout);
+        toast.success("Blackout date added");
+      }
+      setBlackoutModal({ open: false, mode: "add", date: null });
+      setNewBlackout({ date: "", name: "" });
+      fetchData();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to save blackout date");
+    }
+  };
+
+  const handleDeleteBlackout = async () => {
+    try {
+      await axios.delete(`${API}/blackout-dates/${deleteBlackoutDialog.blackout.id}`);
+      toast.success("Blackout date deleted");
+      setDeleteBlackoutDialog({ open: false, blackout: null });
+      fetchData();
+    } catch (error) {
+      toast.error("Failed to delete blackout date");
+    }
+  };
+
   const formatDates = (dates) => {
     if (dates.length === 1) {
       return format(new Date(dates[0]), "MMM d, yyyy");
@@ -103,7 +150,15 @@ export default function AdminDashboard({ onLogout }) {
     return `${format(new Date(sorted[0]), "MMM d")} - ${format(new Date(sorted[sorted.length - 1]), "MMM d, yyyy")}`;
   };
 
-  const getStatusBadge = (status) => {
+  const getStatusBadge = (status, autoApproved = false) => {
+    if (status === "approved" && autoApproved) {
+      return (
+        <div className="flex items-center gap-1">
+          <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/50">Approved</Badge>
+          <Zap className="w-3 h-3 text-amber-400" title="Auto-approved" />
+        </div>
+      );
+    }
     switch (status) {
       case "approved":
         return <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/50">Approved</Badge>;
@@ -114,35 +169,38 @@ export default function AdminDashboard({ onLogout }) {
     }
   };
 
+  const autoApprovedCount = allRequests.filter(r => r.auto_approved).length;
+
   return (
     <div className="min-h-screen bg-[#020617]" data-testid="admin-dashboard">
       {/* Header */}
       <header className="bg-[#0f172a] border-b border-[#1e293b] sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
+          <div className="flex items-center justify-between h-14">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#1e293b] flex items-center justify-center">
-                <Calendar className="w-5 h-5 text-[#38bdf8]" />
+              <div className="w-8 h-8 rounded-lg bg-[#1e293b] flex items-center justify-center">
+                <Calendar className="w-4 h-4 text-[#38bdf8]" />
               </div>
               <div>
-                <h1 className="text-lg font-semibold text-white font-['Outfit']">Admin Panel</h1>
-                <p className="text-xs text-[#64748b]">Manage PTO Requests</p>
+                <h1 className="text-base font-semibold text-white font-['Outfit']">Identity Ops PTO</h1>
+                <p className="text-xs text-[#64748b]">Admin Panel</p>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <Button
                 data-testid="refresh-btn"
                 variant="ghost"
                 size="icon"
                 onClick={fetchData}
                 disabled={loading}
-                className="text-[#94a3b8] hover:text-white hover:bg-[#1e293b]"
+                className="text-[#94a3b8] hover:text-white hover:bg-[#1e293b] h-8 w-8"
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
               </Button>
               <Button
                 data-testid="admin-logout-btn"
                 variant="ghost"
+                size="sm"
                 onClick={onLogout}
                 className="text-[#94a3b8] hover:text-white hover:bg-[#1e293b]"
               >
@@ -154,239 +212,312 @@ export default function AdminDashboard({ onLogout }) {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-6">
           <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="pending-count-card">
-            <CardContent className="p-5">
+            <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-[#94a3b8] mb-1">Pending Requests</p>
-                  <p className="text-3xl font-bold text-[#facc15] font-['Outfit']">
+                  <p className="text-xs text-[#94a3b8]">Pending</p>
+                  <p className="text-2xl font-bold text-[#facc15] font-['Outfit']">
                     {pendingRequests.length}
                   </p>
                 </div>
-                <Clock className="w-8 h-8 text-[#facc15]" />
+                <Clock className="w-6 h-6 text-[#facc15]" />
               </div>
             </CardContent>
           </Card>
 
           <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="total-requests-card">
-            <CardContent className="p-5">
+            <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-[#94a3b8] mb-1">Total Requests</p>
-                  <p className="text-3xl font-bold text-white font-['Outfit']">
+                  <p className="text-xs text-[#94a3b8]">Total Requests</p>
+                  <p className="text-2xl font-bold text-white font-['Outfit']">
                     {allRequests.length}
                   </p>
                 </div>
-                <Calendar className="w-8 h-8 text-[#38bdf8]" />
+                <Calendar className="w-6 h-6 text-[#38bdf8]" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="auto-approved-card">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs text-[#94a3b8]">Auto-Approved</p>
+                  <p className="text-2xl font-bold text-amber-400 font-['Outfit']">
+                    {autoApprovedCount}
+                  </p>
+                </div>
+                <Zap className="w-6 h-6 text-amber-400" />
               </div>
             </CardContent>
           </Card>
 
           <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="employees-count-card">
-            <CardContent className="p-5">
+            <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-[#94a3b8] mb-1">Team Members</p>
-                  <p className="text-3xl font-bold text-white font-['Outfit']">
+                  <p className="text-xs text-[#94a3b8]">Team Members</p>
+                  <p className="text-2xl font-bold text-white font-['Outfit']">
                     {employees.length}
                   </p>
                 </div>
-                <Users className="w-8 h-8 text-[#818cf8]" />
+                <Users className="w-6 h-6 text-[#818cf8]" />
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Pending Requests */}
-        <Card className="bg-[#0f172a] border-[#1e293b] mb-8" data-testid="pending-requests-card">
-          <CardHeader className="border-b border-[#1e293b]">
-            <CardTitle className="text-xl font-['Outfit'] text-white flex items-center gap-2">
-              <Clock className="w-5 h-5 text-[#facc15]" />
-              Pending Approvals
-              {pendingRequests.length > 0 && (
-                <span className="ml-2 px-2 py-0.5 text-sm bg-[#facc15]/20 text-[#facc15] rounded-full">
-                  {pendingRequests.length}
-                </span>
-              )}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            {pendingRequests.length === 0 ? (
-              <div className="p-8 text-center text-[#64748b]">
-                <Check className="w-12 h-12 mx-auto mb-3 text-emerald-500" />
-                <p>All caught up! No pending requests.</p>
-              </div>
-            ) : (
-              <ScrollArea className="max-h-[400px]">
-                <table className="admin-table">
-                  <thead>
-                    <tr>
-                      <th>Employee</th>
-                      <th>Type</th>
-                      <th>Dates</th>
-                      <th>Days</th>
-                      <th>Requested</th>
-                      <th className="text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pendingRequests.map(request => {
-                      const config = PTO_CONFIG[request.pto_type];
-                      const Icon = config?.icon || Calendar;
-                      return (
-                        <tr key={request.id} data-testid={`pending-request-${request.id}`}>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            {/* Pending Requests */}
+            <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="pending-requests-card">
+              <CardHeader className="border-b border-[#1e293b] py-3 px-4">
+                <CardTitle className="text-base font-['Outfit'] text-white flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-[#facc15]" />
+                  Pending Approvals
+                  {pendingRequests.length > 0 && (
+                    <span className="ml-2 px-2 py-0.5 text-xs bg-[#facc15]/20 text-[#facc15] rounded-full">
+                      {pendingRequests.length}
+                    </span>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                {pendingRequests.length === 0 ? (
+                  <div className="p-6 text-center text-[#64748b]">
+                    <Check className="w-10 h-10 mx-auto mb-2 text-emerald-500" />
+                    <p className="text-sm">All caught up!</p>
+                  </div>
+                ) : (
+                  <ScrollArea className="max-h-[300px]">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Employee</th>
+                          <th>Type</th>
+                          <th>Dates</th>
+                          <th>Days</th>
+                          <th className="text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pendingRequests.map(request => {
+                          const config = PTO_CONFIG[request.pto_type];
+                          const Icon = config?.icon || Calendar;
+                          return (
+                            <tr key={request.id} data-testid={`pending-request-${request.id}`}>
+                              <td>
+                                <span className="text-white font-medium text-sm">{request.employee_name}</span>
+                              </td>
+                              <td>
+                                <div className="flex items-center gap-1.5">
+                                  <Icon className="w-3.5 h-3.5" style={{ color: config?.color }} />
+                                  <span className="text-sm" style={{ color: config?.color }}>{config?.label}</span>
+                                </div>
+                              </td>
+                              <td className="text-[#f8fafc] text-sm">{formatDates(request.dates)}</td>
+                              <td className="text-[#f8fafc] text-sm">{request.dates.length}</td>
+                              <td className="text-right">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  <Button
+                                    data-testid={`approve-btn-${request.id}`}
+                                    size="sm"
+                                    onClick={() => setConfirmDialog({ open: true, type: "approve", request })}
+                                    disabled={actionLoading === request.id}
+                                    className="bg-emerald-600 hover:bg-emerald-700 text-white h-7 px-2 text-xs"
+                                  >
+                                    <Check className="w-3 h-3 mr-1" />
+                                    Approve
+                                  </Button>
+                                  <Button
+                                    data-testid={`reject-btn-${request.id}`}
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setConfirmDialog({ open: true, type: "reject", request })}
+                                    disabled={actionLoading === request.id}
+                                    className="border-red-500/50 text-red-400 hover:bg-red-500/20 h-7 px-2 text-xs"
+                                  >
+                                    <X className="w-3 h-3 mr-1" />
+                                    Reject
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </ScrollArea>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Request History */}
+            <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="all-requests-card">
+              <CardHeader className="border-b border-[#1e293b] py-3 px-4">
+                <CardTitle className="text-base font-['Outfit'] text-white flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-[#38bdf8]" />
+                  Request History
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                {allRequests.length === 0 ? (
+                  <div className="p-6 text-center text-[#64748b]">
+                    <Calendar className="w-10 h-10 mx-auto mb-2 text-[#334155]" />
+                    <p className="text-sm">No requests yet.</p>
+                  </div>
+                ) : (
+                  <ScrollArea className="max-h-[300px]">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Employee</th>
+                          <th>Type</th>
+                          <th>Dates</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {allRequests
+                          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+                          .map(request => {
+                            const config = PTO_CONFIG[request.pto_type];
+                            const Icon = config?.icon || Calendar;
+                            return (
+                              <tr key={request.id} data-testid={`request-row-${request.id}`}>
+                                <td>
+                                  <span className="text-white font-medium text-sm">{request.employee_name}</span>
+                                </td>
+                                <td>
+                                  <div className="flex items-center gap-1.5">
+                                    <Icon className="w-3.5 h-3.5" style={{ color: config?.color }} />
+                                    <span className="text-sm" style={{ color: config?.color }}>{config?.label}</span>
+                                  </div>
+                                </td>
+                                <td className="text-[#f8fafc] text-sm">{formatDates(request.dates)}</td>
+                                <td>{getStatusBadge(request.status, request.auto_approved)}</td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </ScrollArea>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="space-y-6">
+            {/* Blackout Dates */}
+            <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="blackout-dates-card">
+              <CardHeader className="border-b border-[#1e293b] py-3 px-4">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base font-['Outfit'] text-white flex items-center gap-2">
+                    <CalendarOff className="w-4 h-4 text-red-400" />
+                    Blackout Dates
+                  </CardTitle>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setNewBlackout({ date: "", name: "" });
+                      setBlackoutModal({ open: true, mode: "add", date: null });
+                    }}
+                    className="h-7 px-2 text-xs border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]"
+                    data-testid="add-blackout-btn"
+                  >
+                    <Plus className="w-3 h-3 mr-1" />
+                    Add
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="p-0">
+                <ScrollArea className="max-h-[300px]">
+                  <div className="divide-y divide-[#1e293b]">
+                    {blackoutDates.map(bd => (
+                      <div key={bd.id} className="flex items-center justify-between p-3 hover:bg-[#1e293b]/50" data-testid={`blackout-${bd.id}`}>
+                        <div>
+                          <p className="text-sm text-white">{bd.name}</p>
+                          <p className="text-xs text-[#64748b]">{format(new Date(bd.date), "MMM d, yyyy")}</p>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7 text-[#64748b] hover:text-white"
+                            onClick={() => {
+                              setNewBlackout({ date: bd.date, name: bd.name });
+                              setBlackoutModal({ open: true, mode: "edit", date: bd });
+                            }}
+                            data-testid={`edit-blackout-${bd.id}`}
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7 text-[#64748b] hover:text-red-400"
+                            onClick={() => setDeleteBlackoutDialog({ open: true, blackout: bd })}
+                            data-testid={`delete-blackout-${bd.id}`}
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </CardContent>
+            </Card>
+
+            {/* Employee Balances */}
+            <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="employee-balances-card">
+              <CardHeader className="border-b border-[#1e293b] py-3 px-4">
+                <CardTitle className="text-base font-['Outfit'] text-white flex items-center gap-2">
+                  <Users className="w-4 h-4 text-[#818cf8]" />
+                  Employee Balances
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <ScrollArea className="max-h-[300px]">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th className="text-center">V</th>
+                        <th className="text-center">M</th>
+                        <th className="text-center">C</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {employees.map(emp => (
+                        <tr key={emp.id} data-testid={`employee-balance-${emp.id}`}>
                           <td>
-                            <span className="text-white font-medium">{request.employee_name}</span>
+                            <span className="text-white font-medium text-sm">{emp.name}</span>
                           </td>
-                          <td>
-                            <div className="flex items-center gap-2">
-                              <Icon className="w-4 h-4" style={{ color: config?.color }} />
-                              <span style={{ color: config?.color }}>{config?.label}</span>
-                            </div>
+                          <td className="text-center">
+                            <span className="text-[#22d3ee] font-semibold text-sm">{emp.vacation_balance}</span>
                           </td>
-                          <td className="text-[#f8fafc]">{formatDates(request.dates)}</td>
-                          <td className="text-[#f8fafc]">{request.dates.length}</td>
-                          <td className="text-[#94a3b8] text-sm">
-                            {format(new Date(request.created_at), "MMM d, h:mm a")}
+                          <td className="text-center">
+                            <span className="text-[#c084fc] font-semibold text-sm">{emp.mydays_balance}</span>
                           </td>
-                          <td className="text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              <Button
-                                data-testid={`approve-btn-${request.id}`}
-                                size="sm"
-                                onClick={() => setConfirmDialog({ open: true, type: "approve", request })}
-                                disabled={actionLoading === request.id}
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                              >
-                                <Check className="w-4 h-4 mr-1" />
-                                Approve
-                              </Button>
-                              <Button
-                                data-testid={`reject-btn-${request.id}`}
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setConfirmDialog({ open: true, type: "reject", request })}
-                                disabled={actionLoading === request.id}
-                                className="border-red-500/50 text-red-400 hover:bg-red-500/20"
-                              >
-                                <X className="w-4 h-4 mr-1" />
-                                Reject
-                              </Button>
-                            </div>
+                          <td className="text-center">
+                            <span className="text-[#f472b6] font-semibold text-sm">{emp.caregiving_balance}</span>
                           </td>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </ScrollArea>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* All Requests History */}
-        <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="all-requests-card">
-          <CardHeader className="border-b border-[#1e293b]">
-            <CardTitle className="text-xl font-['Outfit'] text-white flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-[#38bdf8]" />
-              Request History
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            {allRequests.length === 0 ? (
-              <div className="p-8 text-center text-[#64748b]">
-                <Calendar className="w-12 h-12 mx-auto mb-3 text-[#334155]" />
-                <p>No requests yet.</p>
-              </div>
-            ) : (
-              <ScrollArea className="max-h-[400px]">
-                <table className="admin-table">
-                  <thead>
-                    <tr>
-                      <th>Employee</th>
-                      <th>Type</th>
-                      <th>Dates</th>
-                      <th>Days</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {allRequests
-                      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-                      .map(request => {
-                        const config = PTO_CONFIG[request.pto_type];
-                        const Icon = config?.icon || Calendar;
-                        return (
-                          <tr key={request.id} data-testid={`request-row-${request.id}`}>
-                            <td>
-                              <span className="text-white font-medium">{request.employee_name}</span>
-                            </td>
-                            <td>
-                              <div className="flex items-center gap-2">
-                                <Icon className="w-4 h-4" style={{ color: config?.color }} />
-                                <span style={{ color: config?.color }}>{config?.label}</span>
-                              </div>
-                            </td>
-                            <td className="text-[#f8fafc]">{formatDates(request.dates)}</td>
-                            <td className="text-[#f8fafc]">{request.dates.length}</td>
-                            <td>{getStatusBadge(request.status)}</td>
-                          </tr>
-                        );
-                      })}
-                  </tbody>
-                </table>
-              </ScrollArea>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Employee Balances */}
-        <Card className="bg-[#0f172a] border-[#1e293b] mt-8" data-testid="employee-balances-card">
-          <CardHeader className="border-b border-[#1e293b]">
-            <CardTitle className="text-xl font-['Outfit'] text-white flex items-center gap-2">
-              <Users className="w-5 h-5 text-[#818cf8]" />
-              Employee Balances
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <ScrollArea className="max-h-[400px]">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>Employee</th>
-                    <th className="text-center">Vacation</th>
-                    <th className="text-center">MyDays</th>
-                    <th className="text-center">Caregiving</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {employees.map(emp => (
-                    <tr key={emp.id} data-testid={`employee-balance-${emp.id}`}>
-                      <td>
-                        <span className="text-white font-medium">{emp.name}</span>
-                      </td>
-                      <td className="text-center">
-                        <span className="text-[#22d3ee] font-semibold">{emp.vacation_balance}</span>
-                        <span className="text-[#64748b]"> / 15</span>
-                      </td>
-                      <td className="text-center">
-                        <span className="text-[#c084fc] font-semibold">{emp.mydays_balance}</span>
-                        <span className="text-[#64748b]"> / 7</span>
-                      </td>
-                      <td className="text-center">
-                        <span className="text-[#f472b6] font-semibold">{emp.caregiving_balance}</span>
-                        <span className="text-[#64748b]"> / 5</span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </ScrollArea>
-          </CardContent>
-        </Card>
+                      ))}
+                    </tbody>
+                  </table>
+                </ScrollArea>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </main>
 
       {/* Confirmation Dialog */}
@@ -403,18 +534,15 @@ export default function AdminDashboard({ onLogout }) {
               {confirmDialog.request && (
                 <>
                   {confirmDialog.type === "approve" 
-                    ? `This will approve ${confirmDialog.request.employee_name}'s ${confirmDialog.request.dates.length}-day ${confirmDialog.request.pto_type} request and deduct from their balance.`
-                    : `This will reject ${confirmDialog.request.employee_name}'s request. They can submit a new request later.`
+                    ? `This will approve ${confirmDialog.request.employee_name}'s ${confirmDialog.request.dates.length}-day ${confirmDialog.request.pto_type} request.`
+                    : `This will reject ${confirmDialog.request.employee_name}'s request.`
                   }
                 </>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel 
-              className="border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]"
-              data-testid="cancel-confirm-btn"
-            >
+            <AlertDialogCancel className="border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
@@ -433,6 +561,81 @@ export default function AdminDashboard({ onLogout }) {
               }
             >
               {confirmDialog.type === "approve" ? "Approve" : "Reject"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Blackout Date Modal */}
+      <Dialog open={blackoutModal.open} onOpenChange={(open) => !open && setBlackoutModal({ open: false, mode: "add", date: null })}>
+        <DialogContent className="bg-[#0f172a] border-[#1e293b] text-white max-w-sm" data-testid="blackout-modal">
+          <DialogHeader>
+            <DialogTitle className="font-['Outfit']">
+              {blackoutModal.mode === "edit" ? "Edit Blackout Date" : "Add Blackout Date"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <label className="text-sm text-[#94a3b8] mb-1.5 block">Date</label>
+              <Input
+                type="date"
+                value={newBlackout.date}
+                onChange={(e) => setNewBlackout(prev => ({ ...prev, date: e.target.value }))}
+                className="bg-[#1e293b] border-[#334155] text-white"
+                data-testid="blackout-date-input"
+              />
+            </div>
+            <div>
+              <label className="text-sm text-[#94a3b8] mb-1.5 block">Name/Reason</label>
+              <Input
+                type="text"
+                value={newBlackout.name}
+                onChange={(e) => setNewBlackout(prev => ({ ...prev, name: e.target.value }))}
+                placeholder="e.g., Company Holiday"
+                className="bg-[#1e293b] border-[#334155] text-white placeholder:text-[#64748b]"
+                data-testid="blackout-name-input"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setBlackoutModal({ open: false, mode: "add", date: null })}
+              className="border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAddBlackout}
+              className="bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#020617]"
+              data-testid="save-blackout-btn"
+            >
+              {blackoutModal.mode === "edit" ? "Save Changes" : "Add Date"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Blackout Confirmation */}
+      <AlertDialog open={deleteBlackoutDialog.open} onOpenChange={(open) => !open && setDeleteBlackoutDialog({ open: false, blackout: null })}>
+        <AlertDialogContent className="bg-[#0f172a] border-[#1e293b]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-white font-['Outfit']">Delete Blackout Date?</AlertDialogTitle>
+            <AlertDialogDescription className="text-[#94a3b8]">
+              {deleteBlackoutDialog.blackout && (
+                <>This will remove "{deleteBlackoutDialog.blackout.name}" from the blackout dates.</>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteBlackout}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
