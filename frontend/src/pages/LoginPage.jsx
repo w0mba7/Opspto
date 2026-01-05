@@ -49,7 +49,6 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
       });
       toast.success("Admin access granted");
       onAdminLogin();
-      window.location.href = "/admin";
     } catch (error) {
       toast.error("Invalid PIN");
     } finally {

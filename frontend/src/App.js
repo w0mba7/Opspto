@@ -52,7 +52,9 @@ function App() {
           <Route
             path="/"
             element={
-              user ? (
+              isAdmin ? (
+                <Navigate to="/admin" replace />
+              ) : user ? (
                 <Navigate to="/dashboard" replace />
               ) : (
                 <LoginPage 
