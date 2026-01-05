@@ -260,6 +260,235 @@ class PTOAPITester:
             200
         )[0]
 
+    # NEW FEATURE TESTS
+
+    def test_sam_employee_login(self):
+        """Test Sam employee login for auto-approve testing"""
+        success, response = self.run_test(
+            "Employee Login (Sam for auto-approve test)",
+            "POST",
+            "login",
+            200,
+            data={"first_name": "Sam"}
+        )
+        if success and 'id' in response:
+            self.sam_employee = response
+            print(f"   Sam logged in: {response['name']} (ID: {response['id']})")
+            print(f"   Sam's balances - Vacation: {response.get('vacation_balance')}, MyDays: {response.get('mydays_balance')}")
+            return True
+        return False
+
+    def test_sick_pto_request(self):
+        """Test creating sick PTO request (unlimited, no balance check)"""
+        if not self.test_employee:
+            print("❌ No test employee available")
+            return False
+
+        # Request 10 sick days (should work even if it exceeds normal limits)
+        dates = [(datetime.now() + timedelta(days=i+20)).strftime("%Y-%m-%d") for i in range(10)]
+        
+        success, response = self.run_test(
+            "Create Sick PTO Request (Unlimited)",
+            "POST",
+            "pto-requests",
+            200,
+            data={
+                "employee_id": self.test_employee['id'],
+                "dates": dates,
+                "pto_type": "sick"
+            }
+        )
+        
+        if success and response.get('status') == 'pending':
+            print(f"   Sick request created with status: {response.get('status')}")
+            print(f"   Sick requests don't auto-approve (manual review required)")
+            return True
+        return False
+
+    def test_auto_approve_no_conflicts(self):
+        """Test auto-approve when no conflicts and has balance"""
+        if not self.sam_employee:
+            print("❌ Sam employee not available")
+            return False
+
+        # Find a date far in the future with no conflicts
+        future_date = (datetime.now() + timedelta(days=100)).strftime("%Y-%m-%d")
+        
+        success, response = self.run_test(
+            "Auto-Approve Test (No Conflicts)",
+            "POST",
+            "pto-requests",
+            200,
+            data={
+                "employee_id": self.sam_employee['id'],
+                "dates": [future_date],
+                "pto_type": "vacation"
+            }
+        )
+        
+        if success:
+            is_auto_approved = response.get('auto_approved', False)
+            status = response.get('status')
+            print(f"   Auto-approved: {is_auto_approved}, Status: {status}")
+            if is_auto_approved and status == 'approved':
+                print("   ✅ Auto-approve working correctly")
+                return True
+            else:
+                print("   ❌ Expected auto-approval but didn't happen")
+        return False
+
+    def test_coverage_check(self):
+        """Test coverage warning API"""
+        # Use dates that might have conflicts
+        test_dates = [
+            (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d"),
+            (datetime.now() + timedelta(days=2)).strftime("%Y-%m-%d")
+        ]
+        
+        success, response = self.run_test(
+            "Coverage Check API",
+            "POST",
+            "coverage-check",
+            200,
+            data=test_dates
+        )
+        
+        if success and 'conflicts' in response and 'has_conflicts' in response:
+            print(f"   Coverage check response: {response}")
+            return True
+        return False
+
+    def test_get_blackout_dates(self):
+        """Test getting blackout dates (should include US holidays)"""
+        success, response = self.run_test(
+            "Get Blackout Dates",
+            "GET",
+            "blackout-dates",
+            200
+        )
+        
+        if success and isinstance(response, list):
+            print(f"   Found {len(response)} blackout dates")
+            # Check for some expected US holidays
+            dates = [bd['date'] for bd in response]
+            holidays_found = []
+            expected_holidays = ['2026-01-01', '2026-07-04', '2026-12-25']
+            for holiday in expected_holidays:
+                if holiday in dates:
+                    holidays_found.append(holiday)
+            print(f"   US holidays found: {holidays_found}")
+            return len(holidays_found) > 0
+        return False
+
+    def test_create_blackout_date(self):
+        """Test creating custom blackout date"""
+        test_date = (datetime.now() + timedelta(days=200)).strftime("%Y-%m-%d")
+        
+        success, response = self.run_test(
+            "Create Custom Blackout Date",
+            "POST",
+            "blackout-dates",
+            200,
+            data={
+                "date": test_date,
+                "name": "Test Company Event"
+            }
+        )
+        
+        if success and 'id' in response:
+            self.blackout_date_id = response['id']
+            print(f"   Created blackout date ID: {self.blackout_date_id}")
+            return True
+        return False
+
+    def test_update_blackout_date(self):
+        """Test updating blackout date"""
+        if not self.blackout_date_id:
+            print("❌ No blackout date to update")
+            return False
+        
+        test_date = (datetime.now() + timedelta(days=201)).strftime("%Y-%m-%d")
+        
+        return self.run_test(
+            "Update Blackout Date",
+            "PUT",
+            f"blackout-dates/{self.blackout_date_id}",
+            200,
+            data={
+                "date": test_date,
+                "name": "Updated Test Event"
+            }
+        )[0]
+
+    def test_delete_blackout_date(self):
+        """Test deleting blackout date"""
+        if not self.blackout_date_id:
+            print("❌ No blackout date to delete")
+            return False
+        
+        return self.run_test(
+            "Delete Blackout Date",
+            "DELETE",
+            f"blackout-dates/{self.blackout_date_id}",
+            200
+        )[0]
+
+    def test_blackout_date_prevents_request(self):
+        """Test that blackout dates prevent PTO requests"""
+        if not self.test_employee:
+            print("❌ No test employee available")
+            return False
+
+        # Try to request time off on New Year's Day 2026 (should be blocked)
+        success, response = self.run_test(
+            "PTO Request on Blackout Date (Should Fail)",
+            "POST",
+            "pto-requests",
+            400,  # Should return 400 error
+            data={
+                "employee_id": self.test_employee['id'],
+                "dates": ["2026-01-01"],
+                "pto_type": "vacation"
+            }
+        )
+        
+        # For this test, success means we got the expected 400 error
+        return success
+
+    def test_cancel_pto_request(self):
+        """Test employee cancelling their own PTO request"""
+        if not self.test_employee:
+            print("❌ No test employee available")
+            return False
+
+        # First create a request to cancel
+        future_date = (datetime.now() + timedelta(days=50)).strftime("%Y-%m-%d")
+        
+        success, response = self.run_test(
+            "Create PTO Request for Cancellation",
+            "POST",
+            "pto-requests",
+            200,
+            data={
+                "employee_id": self.test_employee['id'],
+                "dates": [future_date],
+                "pto_type": "vacation"
+            }
+        )
+        
+        if not success or 'id' not in response:
+            return False
+        
+        cancel_request_id = response['id']
+        
+        # Now cancel it
+        return self.run_test(
+            "Cancel PTO Request",
+            "DELETE",
+            f"pto-requests/{cancel_request_id}?employee_id={self.test_employee['id']}",
+            200
+        )[0]
+
 def main():
     print("🚀 Starting PTO API Testing...")
     print("=" * 50)
