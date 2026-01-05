@@ -4,11 +4,13 @@ from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
+import asyncio
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
+import resend
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -24,8 +26,11 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
-# Admin PIN (in production, store this securely)
+# Configuration
 ADMIN_PIN = os.environ.get('ADMIN_PIN', '1234')
+ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'kristopher.muniz@nbcuni.com')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+resend.api_key = os.environ.get('RESEND_API_KEY', '')
 
 # Employee list with PTO balances
 EMPLOYEES = [
@@ -46,6 +51,24 @@ DEFAULT_PTO = {
     "mydays": 7,
     "caregiving": 5
 }
+
+# US Holidays for 2026 (pre-populated blackout dates)
+DEFAULT_BLACKOUT_DATES = [
+    {"date": "2026-01-01", "name": "New Year's Day", "is_custom": False},
+    {"date": "2026-01-19", "name": "Martin Luther King Jr. Day", "is_custom": False},
+    {"date": "2026-02-16", "name": "Presidents' Day", "is_custom": False},
+    {"date": "2026-05-25", "name": "Memorial Day", "is_custom": False},
+    {"date": "2026-07-03", "name": "Independence Day (Observed)", "is_custom": False},
+    {"date": "2026-07-04", "name": "Independence Day", "is_custom": False},
+    {"date": "2026-09-07", "name": "Labor Day", "is_custom": False},
+    {"date": "2026-10-12", "name": "Columbus Day", "is_custom": False},
+    {"date": "2026-11-11", "name": "Veterans Day", "is_custom": False},
+    {"date": "2026-11-26", "name": "Thanksgiving Day", "is_custom": False},
+    {"date": "2026-11-27", "name": "Day After Thanksgiving", "is_custom": False},
+    {"date": "2026-12-24", "name": "Christmas Eve", "is_custom": False},
+    {"date": "2026-12-25", "name": "Christmas Day", "is_custom": False},
+    {"date": "2026-12-31", "name": "New Year's Eve", "is_custom": False},
+]
 
 # Models
 class Employee(BaseModel):
@@ -70,10 +93,11 @@ class PTORequest(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     employee_id: str
     employee_name: str
-    dates: List[str]  # ISO date strings
-    pto_type: str  # vacation, mydays, caregiving
-    status: str = "pending"  # pending, approved, rejected
+    dates: List[str]
+    pto_type: str
+    status: str = "pending"
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    auto_approved: bool = False
 
 class PTORequestCreate(BaseModel):
     employee_id: str
@@ -94,17 +118,122 @@ class PTORequestResponse(BaseModel):
     pto_type: str
     status: str
     created_at: str
+    auto_approved: bool = False
 
-# Initialize employees on startup
+class BlackoutDate(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    date: str
+    name: str
+    is_custom: bool = True
+
+class BlackoutDateCreate(BaseModel):
+    date: str
+    name: str
+
+class BlackoutDateResponse(BaseModel):
+    id: str
+    date: str
+    name: str
+    is_custom: bool
+
+# Email helper functions
+async def send_email_async(to: str, subject: str, html: str):
+    try:
+        params = {
+            "from": SENDER_EMAIL,
+            "to": [to],
+            "subject": subject,
+            "html": html
+        }
+        await asyncio.to_thread(resend.Emails.send, params)
+        logging.info(f"Email sent to {to}")
+    except Exception as e:
+        logging.error(f"Failed to send email: {e}")
+
+async def notify_admin_new_request(request: dict):
+    subject = f"🗓️ New PTO Request from {request['employee_name']}"
+    html = f"""
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #38bdf8;">New PTO Request</h2>
+        <p><strong>{request['employee_name']}</strong> has requested time off.</p>
+        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+            <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Type:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{request['pto_type'].title()}</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Days:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{len(request['dates'])} day(s)</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Dates:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{', '.join(request['dates'])}</td></tr>
+        </table>
+        <p style="color: #666;">Please log in to the Identity Ops PTO calendar to approve or reject this request.</p>
+    </div>
+    """
+    await send_email_async(ADMIN_EMAIL, subject, html)
+
+async def notify_admin_auto_approved(request: dict):
+    subject = f"✅ Auto-Approved: {request['employee_name']}'s PTO Request"
+    html = f"""
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #22c55e;">PTO Request Auto-Approved</h2>
+        <p><strong>{request['employee_name']}</strong>'s request was automatically approved.</p>
+        <p style="color: #666; font-size: 14px;">Reason: No conflicts detected and employee has sufficient balance.</p>
+        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+            <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Type:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{request['pto_type'].title()}</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Days:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{len(request['dates'])} day(s)</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Dates:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{', '.join(request['dates'])}</td></tr>
+        </table>
+    </div>
+    """
+    await send_email_async(ADMIN_EMAIL, subject, html)
+
+async def notify_employee_approved(employee_name: str, request: dict):
+    subject = f"✅ Your PTO Request Has Been Approved"
+    html = f"""
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #22c55e;">Request Approved!</h2>
+        <p>Hi {employee_name.split()[0]},</p>
+        <p>Your time off request has been approved.</p>
+        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+            <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Type:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{request['pto_type'].title()}</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Dates:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{', '.join(request['dates'])}</td></tr>
+        </table>
+        <p style="color: #666;">Enjoy your time off!</p>
+    </div>
+    """
+    # In production, would send to employee's email
+    await send_email_async(ADMIN_EMAIL, subject, html)
+
+async def notify_employee_rejected(employee_name: str, request: dict):
+    subject = f"❌ Your PTO Request Has Been Declined"
+    html = f"""
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #ef4444;">Request Declined</h2>
+        <p>Hi {employee_name.split()[0]},</p>
+        <p>Unfortunately, your time off request has been declined.</p>
+        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+            <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Type:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{request['pto_type'].title()}</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Dates:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{', '.join(request['dates'])}</td></tr>
+        </table>
+        <p style="color: #666;">Please speak with your manager if you have questions.</p>
+    </div>
+    """
+    await send_email_async(ADMIN_EMAIL, subject, html)
+
+# Initialize data on startup
 @app.on_event("startup")
 async def startup_db_client():
-    # Check if employees exist, if not, seed them
+    # Seed employees if not exist
     count = await db.employees.count_documents({})
     if count == 0:
         for emp in EMPLOYEES:
             employee = Employee(**emp)
             await db.employees.insert_one(employee.model_dump())
         logging.info("Seeded employees into database")
+    
+    # Seed blackout dates if not exist
+    blackout_count = await db.blackout_dates.count_documents({})
+    if blackout_count == 0:
+        for bd in DEFAULT_BLACKOUT_DATES:
+            blackout = BlackoutDate(**bd)
+            await db.blackout_dates.insert_one(blackout.model_dump())
+        logging.info("Seeded blackout dates into database")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
@@ -167,6 +296,26 @@ async def get_pending_requests():
     ).to_list(1000)
     return requests
 
+# Check for conflicts on dates
+async def check_conflicts(dates: List[str], exclude_employee_id: str = None) -> dict:
+    conflicts = {}
+    for date in dates:
+        # Check for approved PTO on this date
+        query = {"dates": date, "status": "approved"}
+        if exclude_employee_id:
+            query["employee_id"] = {"$ne": exclude_employee_id}
+        
+        existing = await db.pto_requests.find(query, {"_id": 0}).to_list(100)
+        if existing:
+            conflicts[date] = [req["employee_name"] for req in existing]
+    return conflicts
+
+# Get coverage warnings for dates
+@api_router.post("/coverage-check")
+async def check_coverage(dates: List[str]):
+    conflicts = await check_conflicts(dates)
+    return {"conflicts": conflicts, "has_conflicts": len(conflicts) > 0}
+
 # Create PTO request
 @api_router.post("/pto-requests", response_model=PTORequestResponse)
 async def create_pto_request(request: PTORequestCreate):
@@ -175,31 +324,89 @@ async def create_pto_request(request: PTORequestCreate):
     if not employee:
         raise HTTPException(status_code=404, detail="Employee not found")
     
-    # Check balance
-    balance_key = f"{request.pto_type}_balance"
-    if balance_key not in employee:
-        raise HTTPException(status_code=400, detail="Invalid PTO type")
-    
-    current_balance = employee[balance_key]
-    days_requested = len(request.dates)
-    
-    if days_requested > current_balance:
+    # Check for blackout dates
+    blackout_dates = await db.blackout_dates.find({}, {"_id": 0}).to_list(100)
+    blackout_set = {bd["date"] for bd in blackout_dates}
+    blocked_dates = [d for d in request.dates if d in blackout_set]
+    if blocked_dates:
+        blocked_names = [next((bd["name"] for bd in blackout_dates if bd["date"] == d), d) for d in blocked_dates]
         raise HTTPException(
             status_code=400, 
-            detail=f"Insufficient {request.pto_type} balance. Available: {current_balance}, Requested: {days_requested}"
+            detail=f"Cannot request time off on blackout dates: {', '.join(blocked_names)}"
         )
+    
+    # For non-sick PTO, check balance
+    if request.pto_type != "sick":
+        balance_key = f"{request.pto_type}_balance"
+        if balance_key not in employee:
+            raise HTTPException(status_code=400, detail="Invalid PTO type")
+        
+        current_balance = employee[balance_key]
+        days_requested = len(request.dates)
+        
+        if days_requested > current_balance:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Insufficient {request.pto_type} balance. Available: {current_balance}, Requested: {days_requested}"
+            )
+    
+    # Check for conflicts (for auto-approval logic)
+    conflicts = await check_conflicts(request.dates, request.employee_id)
+    can_auto_approve = len(conflicts) == 0 and request.pto_type != "sick"
     
     # Create request
     pto_request = PTORequest(
         employee_id=request.employee_id,
         employee_name=employee["name"],
         dates=request.dates,
-        pto_type=request.pto_type
+        pto_type=request.pto_type,
+        status="approved" if can_auto_approve else "pending",
+        auto_approved=can_auto_approve
     )
     
     await db.pto_requests.insert_one(pto_request.model_dump())
     
+    # If auto-approved, deduct balance
+    if can_auto_approve:
+        balance_key = f"{request.pto_type}_balance"
+        days_used = len(request.dates)
+        new_balance = employee[balance_key] - days_used
+        await db.employees.update_one(
+            {"id": request.employee_id},
+            {"$set": {balance_key: new_balance}}
+        )
+        # Send auto-approval notification
+        asyncio.create_task(notify_admin_auto_approved(pto_request.model_dump()))
+    else:
+        # Send new request notification to admin
+        asyncio.create_task(notify_admin_new_request(pto_request.model_dump()))
+    
     return pto_request.model_dump()
+
+# Cancel PTO request (employee)
+@api_router.delete("/pto-requests/{request_id}")
+async def cancel_pto_request(request_id: str, employee_id: str):
+    pto_request = await db.pto_requests.find_one({"id": request_id}, {"_id": 0})
+    if not pto_request:
+        raise HTTPException(status_code=404, detail="PTO request not found")
+    
+    if pto_request["employee_id"] != employee_id:
+        raise HTTPException(status_code=403, detail="Not authorized to cancel this request")
+    
+    if pto_request["status"] == "approved":
+        # Refund balance if not sick days
+        if pto_request["pto_type"] != "sick":
+            employee = await db.employees.find_one({"id": employee_id})
+            balance_key = f"{pto_request['pto_type']}_balance"
+            days_refund = len(pto_request["dates"])
+            new_balance = employee[balance_key] + days_refund
+            await db.employees.update_one(
+                {"id": employee_id},
+                {"$set": {balance_key: new_balance}}
+            )
+    
+    await db.pto_requests.delete_one({"id": request_id})
+    return {"success": True, "message": "Request cancelled"}
 
 # Approve PTO request (admin)
 @api_router.put("/pto-requests/{request_id}/approve")
@@ -211,29 +418,32 @@ async def approve_pto_request(request_id: str):
     if pto_request["status"] != "pending":
         raise HTTPException(status_code=400, detail="Request is not pending")
     
-    # Deduct from employee balance
-    employee = await db.employees.find_one({"id": pto_request["employee_id"]})
-    if not employee:
-        raise HTTPException(status_code=404, detail="Employee not found")
-    
-    balance_key = f"{pto_request['pto_type']}_balance"
-    days_used = len(pto_request["dates"])
-    new_balance = employee[balance_key] - days_used
-    
-    if new_balance < 0:
-        raise HTTPException(status_code=400, detail="Insufficient balance")
-    
-    # Update employee balance
-    await db.employees.update_one(
-        {"id": pto_request["employee_id"]},
-        {"$set": {balance_key: new_balance}}
-    )
+    # Deduct from employee balance (except sick days)
+    if pto_request["pto_type"] != "sick":
+        employee = await db.employees.find_one({"id": pto_request["employee_id"]})
+        if not employee:
+            raise HTTPException(status_code=404, detail="Employee not found")
+        
+        balance_key = f"{pto_request['pto_type']}_balance"
+        days_used = len(pto_request["dates"])
+        new_balance = employee[balance_key] - days_used
+        
+        if new_balance < 0:
+            raise HTTPException(status_code=400, detail="Insufficient balance")
+        
+        await db.employees.update_one(
+            {"id": pto_request["employee_id"]},
+            {"$set": {balance_key: new_balance}}
+        )
     
     # Update request status
     await db.pto_requests.update_one(
         {"id": request_id},
         {"$set": {"status": "approved"}}
     )
+    
+    # Send notification
+    asyncio.create_task(notify_employee_approved(pto_request["employee_name"], pto_request))
     
     return {"success": True, "message": "Request approved"}
 
@@ -247,18 +457,54 @@ async def reject_pto_request(request_id: str):
     if pto_request["status"] != "pending":
         raise HTTPException(status_code=400, detail="Request is not pending")
     
-    # Update request status
     await db.pto_requests.update_one(
         {"id": request_id},
         {"$set": {"status": "rejected"}}
     )
     
+    # Send notification
+    asyncio.create_task(notify_employee_rejected(pto_request["employee_name"], pto_request))
+    
     return {"success": True, "message": "Request rejected"}
+
+# Blackout dates endpoints
+@api_router.get("/blackout-dates", response_model=List[BlackoutDateResponse])
+async def get_blackout_dates():
+    dates = await db.blackout_dates.find({}, {"_id": 0}).to_list(100)
+    return dates
+
+@api_router.post("/blackout-dates", response_model=BlackoutDateResponse)
+async def create_blackout_date(request: BlackoutDateCreate):
+    # Check if date already exists
+    existing = await db.blackout_dates.find_one({"date": request.date}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="Blackout date already exists")
+    
+    blackout = BlackoutDate(date=request.date, name=request.name, is_custom=True)
+    await db.blackout_dates.insert_one(blackout.model_dump())
+    return blackout.model_dump()
+
+@api_router.put("/blackout-dates/{blackout_id}")
+async def update_blackout_date(blackout_id: str, request: BlackoutDateCreate):
+    result = await db.blackout_dates.update_one(
+        {"id": blackout_id},
+        {"$set": {"date": request.date, "name": request.name}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Blackout date not found")
+    return {"success": True, "message": "Blackout date updated"}
+
+@api_router.delete("/blackout-dates/{blackout_id}")
+async def delete_blackout_date(blackout_id: str):
+    result = await db.blackout_dates.delete_one({"id": blackout_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Blackout date not found")
+    return {"success": True, "message": "Blackout date deleted"}
 
 # Health check
 @api_router.get("/")
 async def root():
-    return {"message": "TeamSync PTO API"}
+    return {"message": "Identity Ops PTO API"}
 
 # Include the router in the main app
 app.include_router(api_router)
