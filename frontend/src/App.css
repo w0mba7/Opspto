@@ -50,6 +50,13 @@
     overflow: hidden;
 }
 
+@media (max-width: 768px) {
+    .day-cell-large {
+        min-height: 80px;
+        padding: 4px;
+    }
+}
+
 .day-cell-large:hover {
     background: #1e293b;
     border-color: #334155;
@@ -168,6 +175,36 @@
 
 .admin-table tr:hover td {
     background: rgba(30, 41, 59, 0.5);
+}
+
+/* Mobile-optimized admin table */
+@media (max-width: 768px) {
+    .admin-table {
+        display: block;
+    }
+    
+    .admin-table thead {
+        display: none;
+    }
+    
+    .admin-table tbody {
+        display: block;
+    }
+    
+    .admin-table tr {
+        display: flex;
+        flex-direction: column;
+        padding: 12px 16px;
+        border-bottom: 1px solid #1e293b;
+    }
+    
+    .admin-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 4px 0;
+        border: none;
+    }
 }
 
 /* Notification badge */
