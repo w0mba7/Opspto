@@ -33,7 +33,8 @@ import {
   Plus,
   Pencil,
   Trash2,
-  Zap
+  Zap,
+  Flower2
 } from "lucide-react";
 import { API } from "@/App";
 import { format } from "date-fns";
@@ -42,6 +43,7 @@ const PTO_CONFIG = {
   vacation: { label: "Vacation", icon: Palmtree, color: "#22d3ee" },
   mydays: { label: "MyDays", icon: Sparkles, color: "#c084fc" },
   caregiving: { label: "Caregiving", icon: Heart, color: "#f472b6" },
+  bereavement: { label: "Bereavement", icon: Flower2, color: "#a78bfa" },
   sick: { label: "Sick", icon: Thermometer, color: "#fb923c" },
 };
 
@@ -49,27 +51,27 @@ export default function AdminDashboard({ onLogout }) {
   const [pendingRequests, setPendingRequests] = useState([]);
   const [allRequests, setAllRequests] = useState([]);
   const [employees, setEmployees] = useState([]);
-  const [blackoutDates, setBlackoutDates] = useState([]);
+  const [companyHolidays, setCompanyHolidays] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
   const [confirmDialog, setConfirmDialog] = useState({ open: false, type: null, request: null });
-  const [blackoutModal, setBlackoutModal] = useState({ open: false, mode: "add", date: null });
-  const [newBlackout, setNewBlackout] = useState({ date: "", name: "" });
-  const [deleteBlackoutDialog, setDeleteBlackoutDialog] = useState({ open: false, blackout: null });
+  const [holidayModal, setHolidayModal] = useState({ open: false, mode: "add", date: null });
+  const [newHoliday, setNewHoliday] = useState({ date: "", name: "" });
+  const [deleteHolidayDialog, setDeleteHolidayDialog] = useState({ open: false, holiday: null });
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [pendingRes, allRes, employeesRes, blackoutRes] = await Promise.all([
+      const [pendingRes, allRes, employeesRes, holidaysRes] = await Promise.all([
         axios.get(`${API}/admin/pending`),
         axios.get(`${API}/pto-requests`),
         axios.get(`${API}/employees`),
-        axios.get(`${API}/blackout-dates`)
+        axios.get(`${API}/company-holidays`)
       ]);
       setPendingRequests(pendingRes.data);
       setAllRequests(allRes.data);
       setEmployees(employeesRes.data);
-      setBlackoutDates(blackoutRes.data.sort((a, b) => a.date.localeCompare(b.date)));
+      setCompanyHolidays(holidaysRes.data.sort((a, b) => a.date.localeCompare(b.date)));
     } catch (error) {
       toast.error("Failed to load data");
     } finally {
@@ -110,35 +112,35 @@ export default function AdminDashboard({ onLogout }) {
     }
   };
 
-  const handleAddBlackout = async () => {
-    if (!newBlackout.date || !newBlackout.name) {
+  const handleAddHoliday = async () => {
+    if (!newHoliday.date || !newHoliday.name) {
       toast.error("Please fill in all fields");
       return;
     }
     try {
-      if (blackoutModal.mode === "edit") {
-        await axios.put(`${API}/blackout-dates/${blackoutModal.date.id}`, newBlackout);
-        toast.success("Blackout date updated");
+      if (holidayModal.mode === "edit") {
+        await axios.put(`${API}/company-holidays/${holidayModal.date.id}`, newHoliday);
+        toast.success("Company holiday updated");
       } else {
-        await axios.post(`${API}/blackout-dates`, newBlackout);
-        toast.success("Blackout date added");
+        await axios.post(`${API}/company-holidays`, newHoliday);
+        toast.success("Company holiday added");
       }
-      setBlackoutModal({ open: false, mode: "add", date: null });
-      setNewBlackout({ date: "", name: "" });
+      setHolidayModal({ open: false, mode: "add", date: null });
+      setNewHoliday({ date: "", name: "" });
       fetchData();
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Failed to save blackout date");
+      toast.error(error.response?.data?.detail || "Failed to save company holiday");
     }
   };
 
-  const handleDeleteBlackout = async () => {
+  const handleDeleteHoliday = async () => {
     try {
-      await axios.delete(`${API}/blackout-dates/${deleteBlackoutDialog.blackout.id}`);
-      toast.success("Blackout date deleted");
-      setDeleteBlackoutDialog({ open: false, blackout: null });
+      await axios.delete(`${API}/company-holidays/${deleteHolidayDialog.holiday.id}`);
+      toast.success("Company holiday deleted");
+      setDeleteHolidayDialog({ open: false, holiday: null });
       fetchData();
     } catch (error) {
-      toast.error("Failed to delete blackout date");
+      toast.error("Failed to delete company holiday");
     }
   };
 
@@ -413,23 +415,23 @@ export default function AdminDashboard({ onLogout }) {
           </div>
 
           <div className="space-y-6">
-            {/* Blackout Dates */}
-            <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="blackout-dates-card">
+            {/* Company Holidays */}
+            <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="company-holidays-card">
               <CardHeader className="border-b border-[#1e293b] py-3 px-4">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base font-['Outfit'] text-white flex items-center gap-2">
                     <CalendarOff className="w-4 h-4 text-red-400" />
-                    Blackout Dates
+                    Company Holidays
                   </CardTitle>
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      setNewBlackout({ date: "", name: "" });
-                      setBlackoutModal({ open: true, mode: "add", date: null });
+                      setNewHoliday({ date: "", name: "" });
+                      setHolidayModal({ open: true, mode: "add", date: null });
                     }}
                     className="h-7 px-2 text-xs border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]"
-                    data-testid="add-blackout-btn"
+                    data-testid="add-holiday-btn"
                   >
                     <Plus className="w-3 h-3 mr-1" />
                     Add
@@ -439,8 +441,8 @@ export default function AdminDashboard({ onLogout }) {
               <CardContent className="p-0">
                 <ScrollArea className="max-h-[300px]">
                   <div className="divide-y divide-[#1e293b]">
-                    {blackoutDates.map(bd => (
-                      <div key={bd.id} className="flex items-center justify-between p-3 hover:bg-[#1e293b]/50" data-testid={`blackout-${bd.id}`}>
+                    {companyHolidays.map(bd => (
+                      <div key={bd.id} className="flex items-center justify-between p-3 hover:bg-[#1e293b]/50" data-testid={`holiday-${bd.id}`}>
                         <div>
                           <p className="text-sm text-white">{bd.name}</p>
                           <p className="text-xs text-[#64748b]">{format(new Date(bd.date), "MMM d, yyyy")}</p>
@@ -451,10 +453,10 @@ export default function AdminDashboard({ onLogout }) {
                             variant="ghost"
                             className="h-7 w-7 text-[#64748b] hover:text-white"
                             onClick={() => {
-                              setNewBlackout({ date: bd.date, name: bd.name });
-                              setBlackoutModal({ open: true, mode: "edit", date: bd });
+                              setNewHoliday({ date: bd.date, name: bd.name });
+                              setHolidayModal({ open: true, mode: "edit", date: bd });
                             }}
-                            data-testid={`edit-blackout-${bd.id}`}
+                            data-testid={`edit-holiday-${bd.id}`}
                           >
                             <Pencil className="w-3 h-3" />
                           </Button>
@@ -462,8 +464,8 @@ export default function AdminDashboard({ onLogout }) {
                             size="icon"
                             variant="ghost"
                             className="h-7 w-7 text-[#64748b] hover:text-red-400"
-                            onClick={() => setDeleteBlackoutDialog({ open: true, blackout: bd })}
-                            data-testid={`delete-blackout-${bd.id}`}
+                            onClick={() => setDeleteHolidayDialog({ open: true, holiday: bd })}
+                            data-testid={`delete-holiday-${bd.id}`}
                           >
                             <Trash2 className="w-3 h-3" />
                           </Button>
@@ -492,6 +494,7 @@ export default function AdminDashboard({ onLogout }) {
                         <th className="text-center">V</th>
                         <th className="text-center">M</th>
                         <th className="text-center">C</th>
+                        <th className="text-center">B</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -508,6 +511,9 @@ export default function AdminDashboard({ onLogout }) {
                           </td>
                           <td className="text-center">
                             <span className="text-[#f472b6] font-semibold text-sm">{emp.caregiving_balance}</span>
+                          </td>
+                          <td className="text-center">
+                            <span className="text-[#a78bfa] font-semibold text-sm">{emp.bereavement_balance}</span>
                           </td>
                         </tr>
                       ))}
@@ -566,12 +572,12 @@ export default function AdminDashboard({ onLogout }) {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Blackout Date Modal */}
-      <Dialog open={blackoutModal.open} onOpenChange={(open) => !open && setBlackoutModal({ open: false, mode: "add", date: null })}>
-        <DialogContent className="bg-[#0f172a] border-[#1e293b] text-white max-w-sm" data-testid="blackout-modal">
+      {/* Company Holiday Modal */}
+      <Dialog open={holidayModal.open} onOpenChange={(open) => !open && setHolidayModal({ open: false, mode: "add", date: null })}>
+        <DialogContent className="bg-[#0f172a] border-[#1e293b] text-white max-w-sm" data-testid="holiday-modal">
           <DialogHeader>
             <DialogTitle className="font-['Outfit']">
-              {blackoutModal.mode === "edit" ? "Edit Blackout Date" : "Add Blackout Date"}
+              {holidayModal.mode === "edit" ? "Edit Company Holiday" : "Add Company Holiday"}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -579,51 +585,51 @@ export default function AdminDashboard({ onLogout }) {
               <label className="text-sm text-[#94a3b8] mb-1.5 block">Date</label>
               <Input
                 type="date"
-                value={newBlackout.date}
-                onChange={(e) => setNewBlackout(prev => ({ ...prev, date: e.target.value }))}
+                value={newHoliday.date}
+                onChange={(e) => setNewHoliday(prev => ({ ...prev, date: e.target.value }))}
                 className="bg-[#1e293b] border-[#334155] text-white"
-                data-testid="blackout-date-input"
+                data-testid="holiday-date-input"
               />
             </div>
             <div>
               <label className="text-sm text-[#94a3b8] mb-1.5 block">Name/Reason</label>
               <Input
                 type="text"
-                value={newBlackout.name}
-                onChange={(e) => setNewBlackout(prev => ({ ...prev, name: e.target.value }))}
+                value={newHoliday.name}
+                onChange={(e) => setNewHoliday(prev => ({ ...prev, name: e.target.value }))}
                 placeholder="e.g., Company Holiday"
                 className="bg-[#1e293b] border-[#334155] text-white placeholder:text-[#64748b]"
-                data-testid="blackout-name-input"
+                data-testid="holiday-name-input"
               />
             </div>
           </div>
           <DialogFooter>
             <Button
               variant="outline"
-              onClick={() => setBlackoutModal({ open: false, mode: "add", date: null })}
+              onClick={() => setHolidayModal({ open: false, mode: "add", date: null })}
               className="border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]"
             >
               Cancel
             </Button>
             <Button
-              onClick={handleAddBlackout}
+              onClick={handleAddHoliday}
               className="bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#020617]"
-              data-testid="save-blackout-btn"
+              data-testid="save-holiday-btn"
             >
-              {blackoutModal.mode === "edit" ? "Save Changes" : "Add Date"}
+              {holidayModal.mode === "edit" ? "Save Changes" : "Add Date"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Blackout Confirmation */}
-      <AlertDialog open={deleteBlackoutDialog.open} onOpenChange={(open) => !open && setDeleteBlackoutDialog({ open: false, blackout: null })}>
+      {/* Delete Holiday Confirmation */}
+      <AlertDialog open={deleteHolidayDialog.open} onOpenChange={(open) => !open && setDeleteHolidayDialog({ open: false, holiday: null })}>
         <AlertDialogContent className="bg-[#0f172a] border-[#1e293b]">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-white font-['Outfit']">Delete Blackout Date?</AlertDialogTitle>
+            <AlertDialogTitle className="text-white font-['Outfit']">Delete Company Holiday?</AlertDialogTitle>
             <AlertDialogDescription className="text-[#94a3b8]">
-              {deleteBlackoutDialog.blackout && (
-                <>This will remove "{deleteBlackoutDialog.blackout.name}" from the blackout dates.</>
+              {deleteHolidayDialog.holiday && (
+                <>This will remove "{deleteHolidayDialog.holiday.name}" from company holidays.</>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -632,7 +638,7 @@ export default function AdminDashboard({ onLogout }) {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDeleteBlackout}
+              onClick={handleDeleteHoliday}
               className="bg-red-600 hover:bg-red-700 text-white"
             >
               Delete
