@@ -490,13 +490,14 @@ class PTOAPITester:
         )[0]
 
 def main():
-    print("🚀 Starting PTO API Testing...")
+    print("🚀 Starting PTO API Testing (New Features)...")
     print("=" * 50)
     
     tester = PTOAPITester()
     
-    # Test sequence
+    # Test sequence - including new features
     tests = [
+        # Basic functionality
         tester.test_health_check,
         tester.test_employee_login_valid,
         tester.test_employee_login_invalid,
@@ -504,6 +505,20 @@ def main():
         tester.test_admin_login_invalid,
         tester.test_get_employees,
         tester.test_get_employee_by_id,
+        
+        # NEW FEATURES TESTING
+        tester.test_sam_employee_login,
+        tester.test_sick_pto_request,
+        tester.test_auto_approve_no_conflicts,
+        tester.test_coverage_check,
+        tester.test_get_blackout_dates,
+        tester.test_create_blackout_date,
+        tester.test_update_blackout_date,
+        tester.test_delete_blackout_date,
+        tester.test_blackout_date_prevents_request,
+        tester.test_cancel_pto_request,
+        
+        # Original tests
         tester.test_create_pto_request,
         tester.test_create_pto_request_insufficient_balance,
         tester.test_get_all_pto_requests,
