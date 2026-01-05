@@ -535,7 +535,7 @@ export default function Dashboard({ user, onLogout }) {
               >
                 {PTO_TYPES.map(type => {
                   const Icon = type.icon;
-                  const balance = type.id === "sick" ? "∞" : currentUser[`${type.id}_balance`];
+                  const balance = (type.id === "sick" || type.id === "bereavement") ? "∞" : currentUser[`${type.id}_balance`];
                   return (
                     <Label
                       key={type.id}
@@ -561,7 +561,7 @@ export default function Dashboard({ user, onLogout }) {
                       <div className="flex-1">
                         <p className="font-medium text-white text-sm">{type.label}</p>
                         <p className="text-xs text-[#64748b]">
-                          {type.id === "sick" ? "Unlimited (use responsibly)" : `${balance} days available`}
+                          {(type.id === "sick" || type.id === "bereavement") ? "Unlimited (use responsibly)" : `${balance} days available`}
                         </p>
                       </div>
                       {selectedPtoType === type.id && (
