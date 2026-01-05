@@ -486,8 +486,7 @@ export default function AdminDashboard({ onLogout }) {
                 </div>
               </CardHeader>
               <CardContent className="p-0">
-                <ScrollArea className="max-h-[300px]">
-                  <div className="divide-y divide-[#1e293b]">
+                <div className="divide-y divide-[#1e293b] max-h-[400px] overflow-y-auto md:max-h-none">
                     {companyHolidays.map(bd => (
                       <div key={bd.id} className="flex items-center justify-between p-3 hover:bg-[#1e293b]/50" data-testid={`holiday-${bd.id}`}>
                         <div>
@@ -519,8 +518,7 @@ export default function AdminDashboard({ onLogout }) {
                         </div>
                       </div>
                     ))}
-                  </div>
-                </ScrollArea>
+                </div>
               </CardContent>
             </Card>
 
