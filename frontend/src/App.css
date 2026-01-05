@@ -111,6 +111,12 @@
     border: 1px solid rgba(219, 39, 119, 0.5);
 }
 
+.pto-bereavement {
+    background: rgba(167, 139, 250, 0.15);
+    color: #a78bfa;
+    border: 1px solid rgba(139, 92, 246, 0.5);
+}
+
 .pto-sick {
     background: rgba(251, 146, 60, 0.15);
     color: #fb923c;
@@ -191,4 +197,12 @@
 
 .type-option.selected {
     transform: scale(1.02);
+}
+
+/* Hide Emergent badge */
+[class*="emergent"],
+[data-emergent],
+div[style*="Made with Emergent"],
+a[href*="emergent.sh"] {
+    display: none !important;
 }
