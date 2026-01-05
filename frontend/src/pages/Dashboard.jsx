@@ -30,7 +30,8 @@ import {
   Check,
   AlertTriangle,
   Thermometer,
-  Trash2
+  Trash2,
+  Flower2
 } from "lucide-react";
 import { API } from "@/App";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths, subMonths, isToday, startOfWeek, endOfWeek } from "date-fns";
@@ -39,6 +40,7 @@ const PTO_TYPES = [
   { id: "vacation", label: "Vacation", icon: Palmtree, color: "#22d3ee", bgClass: "pto-vacation" },
   { id: "mydays", label: "MyDays", icon: Sparkles, color: "#c084fc", bgClass: "pto-mydays" },
   { id: "caregiving", label: "Caregiving", icon: Heart, color: "#f472b6", bgClass: "pto-caregiving" },
+  { id: "bereavement", label: "Bereavement", icon: Flower2, color: "#a78bfa", bgClass: "pto-bereavement" },
   { id: "sick", label: "Sick", icon: Thermometer, color: "#fb923c", bgClass: "pto-sick" },
 ];
 
@@ -47,7 +49,7 @@ export default function Dashboard({ user, onLogout }) {
   const [selectedDates, setSelectedDates] = useState([]);
   const [ptoRequests, setPtoRequests] = useState([]);
   const [employees, setEmployees] = useState([]);
-  const [blackoutDates, setBlackoutDates] = useState([]);
+  const [companyHolidays, setCompanyHolidays] = useState([]);
   const [showRequestModal, setShowRequestModal] = useState(false);
   const [selectedPtoType, setSelectedPtoType] = useState("vacation");
   const [loading, setLoading] = useState(false);
@@ -58,17 +60,17 @@ export default function Dashboard({ user, onLogout }) {
 
   const fetchData = useCallback(async () => {
     try {
-      const [requestsRes, employeesRes, userRes, blackoutRes, myRequestsRes] = await Promise.all([
+      const [requestsRes, employeesRes, userRes, holidaysRes, myRequestsRes] = await Promise.all([
         axios.get(`${API}/pto-requests`),
         axios.get(`${API}/employees`),
         axios.get(`${API}/employees/${user.id}`),
-        axios.get(`${API}/blackout-dates`),
+        axios.get(`${API}/company-holidays`),
         axios.get(`${API}/pto-requests/employee/${user.id}`)
       ]);
       setPtoRequests(requestsRes.data);
       setEmployees(employeesRes.data);
       setCurrentUser(userRes.data);
-      setBlackoutDates(blackoutRes.data);
+      setCompanyHolidays(holidaysRes.data);
       setMyRequests(myRequestsRes.data.filter(r => r.status !== "rejected"));
     } catch (error) {
       toast.error("Failed to load data");
@@ -99,11 +101,11 @@ export default function Dashboard({ user, onLogout }) {
   const handleDateClick = (date) => {
     const dateStr = format(date, "yyyy-MM-dd");
     
-    // Check if it's a blackout date
-    const isBlackout = blackoutDates.some(bd => bd.date === dateStr);
-    if (isBlackout) {
-      const blackout = blackoutDates.find(bd => bd.date === dateStr);
-      toast.error(`${blackout.name} - Cannot request time off`);
+    // Check if it's a company holiday
+    const isHoliday = companyHolidays.some(bd => bd.date === dateStr);
+    if (isHoliday) {
+      const holiday = companyHolidays.find(bd => bd.date === dateStr);
+      toast.error(`${holiday.name} - Company Holiday`);
       return;
     }
     
@@ -172,14 +174,14 @@ export default function Dashboard({ user, onLogout }) {
     );
   };
 
-  const isBlackoutDate = (date) => {
+  const isCompanyHoliday = (date) => {
     const dateStr = format(date, "yyyy-MM-dd");
-    return blackoutDates.some(bd => bd.date === dateStr);
+    return companyHolidays.some(bd => bd.date === dateStr);
   };
 
-  const getBlackoutInfo = (date) => {
+  const getHolidayInfo = (date) => {
     const dateStr = format(date, "yyyy-MM-dd");
-    return blackoutDates.find(bd => bd.date === dateStr);
+    return companyHolidays.find(bd => bd.date === dateStr);
   };
 
   const getPendingDays = (type) => {
@@ -363,7 +365,7 @@ export default function Dashboard({ user, onLogout }) {
               </div>
               <div className="flex items-center gap-1.5">
                 <div className="w-2.5 h-2.5 rounded bg-red-500/30" />
-                <span className="text-[#94a3b8]">Blackout</span>
+                <span className="text-[#94a3b8]">Holiday</span>
               </div>
             </div>
 
@@ -383,29 +385,29 @@ export default function Dashboard({ user, onLogout }) {
                 const ptoEvents = getPtoForDate(day);
                 const isSelected = selectedDates.includes(dateStr);
                 const isCurrentMonth = isSameMonth(day, currentMonth);
-                const blackout = isBlackoutDate(day);
-                const blackoutInfo = getBlackoutInfo(day);
+                const holiday = isCompanyHoliday(day);
+                const holidayInfo = getHolidayInfo(day);
 
                 return (
                   <div
                     key={index}
                     data-testid={`calendar-day-${dateStr}`}
-                    onClick={() => isCurrentMonth && !blackout && handleDateClick(day)}
+                    onClick={() => isCurrentMonth && !holiday && handleDateClick(day)}
                     className={`day-cell-large ${isSelected ? "selected" : ""} ${
                       isToday(day) ? "today" : ""
-                    } ${!isCurrentMonth ? "other-month" : ""} ${blackout ? "blackout" : ""}`}
+                    } ${!isCurrentMonth ? "other-month" : ""} ${holiday ? "blackout" : ""}`}
                   >
                     <div className="flex items-center justify-between mb-1">
                       <span className={`text-sm font-medium ${
-                        blackout ? "text-red-400" : isToday(day) ? "text-[#818cf8]" : "text-[#f8fafc]"
+                        holiday ? "text-red-400" : isToday(day) ? "text-[#818cf8]" : "text-[#f8fafc]"
                       }`}>
                         {format(day, "d")}
                       </span>
                       {isSelected && <Check className="w-3 h-3 text-[#38bdf8]" />}
                     </div>
-                    {blackout && (
-                      <div className="text-[10px] text-red-400 truncate mb-1" title={blackoutInfo?.name}>
-                        {blackoutInfo?.name}
+                    {holiday && (
+                      <div className="text-[10px] text-red-400 truncate mb-1" title={holidayInfo?.name}>
+                        {holidayInfo?.name}
                       </div>
                     )}
                     <ScrollArea className="h-[80px]">
