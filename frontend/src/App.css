@@ -38,6 +38,42 @@
     overflow: hidden;
 }
 
+.day-cell-large {
+    min-height: 120px;
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 6px;
+    padding: 6px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.day-cell-large:hover {
+    background: #1e293b;
+    border-color: #334155;
+}
+
+.day-cell-large.selected {
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.1);
+}
+
+.day-cell-large.today {
+    border-color: #818cf8;
+}
+
+.day-cell-large.other-month {
+    opacity: 0.4;
+}
+
+.day-cell-large.blackout {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.3);
+    cursor: not-allowed;
+}
+
 .day-cell:hover {
     background: #1e293b;
     border-color: #334155;
@@ -73,6 +109,12 @@
     background: rgba(244, 114, 182, 0.15);
     color: #f472b6;
     border: 1px solid rgba(219, 39, 119, 0.5);
+}
+
+.pto-sick {
+    background: rgba(251, 146, 60, 0.15);
+    color: #fb923c;
+    border: 1px solid rgba(234, 88, 12, 0.5);
 }
 
 .pto-pending {

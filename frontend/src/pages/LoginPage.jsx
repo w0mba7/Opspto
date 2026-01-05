@@ -65,7 +65,7 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#0f172a] border border-[#1e293b] mb-4 glow-primary">
               <Calendar className="w-8 h-8 text-[#38bdf8]" />
             </div>
-            <h1 className="text-3xl font-bold text-white font-['Outfit']">TeamSync PTO</h1>
+            <h1 className="text-3xl font-bold text-white font-['Outfit']">Identity Ops PTO</h1>
             <p className="text-[#94a3b8] mt-2">Manage your time off with ease</p>
           </div>
 
