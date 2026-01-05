@@ -492,7 +492,7 @@ export default function AdminDashboard({ onLogout }) {
                       <div key={bd.id} className="flex items-center justify-between p-3 hover:bg-[#1e293b]/50" data-testid={`holiday-${bd.id}`}>
                         <div>
                           <p className="text-sm text-white">{bd.name}</p>
-                          <p className="text-xs text-[#64748b]">{format(new Date(bd.date), "MMM d, yyyy")}</p>
+                          <p className="text-xs text-[#64748b]">{format(new Date(bd.date + 'T00:00:00'), "MMM d, yyyy")}</p>
                         </div>
                         <div className="flex items-center gap-1">
                           <Button
