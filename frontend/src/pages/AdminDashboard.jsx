@@ -34,8 +34,10 @@ import {
   Pencil,
   Trash2,
   Zap,
-  Flower2
+  Flower2,
+  CalendarPlus
 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { API } from "@/App";
 import { format } from "date-fns";
 
@@ -58,6 +60,8 @@ export default function AdminDashboard({ onLogout }) {
   const [holidayModal, setHolidayModal] = useState({ open: false, mode: "add", date: null });
   const [newHoliday, setNewHoliday] = useState({ date: "", name: "" });
   const [deleteHolidayDialog, setDeleteHolidayDialog] = useState({ open: false, holiday: null });
+  const [addPtoModal, setAddPtoModal] = useState(false);
+  const [newPto, setNewPto] = useState({ employee_id: "", dates: "", pto_type: "vacation" });
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -144,6 +148,30 @@ export default function AdminDashboard({ onLogout }) {
     }
   };
 
+  const handleAddPto = async () => {
+    if (!newPto.employee_id || !newPto.dates) {
+      toast.error("Please select an employee and enter dates");
+      return;
+    }
+    
+    // Parse dates (comma or space separated)
+    const dates = newPto.dates.split(/[,\s]+/).map(d => d.trim()).filter(d => d);
+    
+    try {
+      await axios.post(`${API}/admin/add-pto`, {
+        employee_id: newPto.employee_id,
+        dates: dates,
+        pto_type: newPto.pto_type
+      });
+      toast.success("PTO added successfully");
+      setAddPtoModal(false);
+      setNewPto({ employee_id: "", dates: "", pto_type: "vacation" });
+      fetchData();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to add PTO");
+    }
+  };
+
   const formatDates = (dates) => {
     if (dates.length === 1) {
       return format(new Date(dates[0]), "MMM d, yyyy");
@@ -189,6 +217,15 @@ export default function AdminDashboard({ onLogout }) {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <Button
+                data-testid="add-pto-btn"
+                size="sm"
+                onClick={() => setAddPtoModal(true)}
+                className="bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#020617] font-medium h-8"
+              >
+                <CalendarPlus className="w-4 h-4 mr-1" />
+                Add PTO
+              </Button>
               <Button
                 data-testid="refresh-btn"
                 variant="ghost"
@@ -581,6 +618,74 @@ export default function AdminDashboard({ onLogout }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Add PTO Modal */}
+      <Dialog open={addPtoModal} onOpenChange={setAddPtoModal}>
+        <DialogContent className="bg-[#0f172a] border-[#1e293b] text-white max-w-md" data-testid="add-pto-modal">
+          <DialogHeader>
+            <DialogTitle className="font-['Outfit']">Add PTO for Employee</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <label className="text-sm text-[#94a3b8] mb-1.5 block">Employee</label>
+              <Select value={newPto.employee_id} onValueChange={(val) => setNewPto(prev => ({ ...prev, employee_id: val }))}>
+                <SelectTrigger className="bg-[#1e293b] border-[#334155] text-white" data-testid="employee-select">
+                  <SelectValue placeholder="Select employee" />
+                </SelectTrigger>
+                <SelectContent className="bg-[#1e293b] border-[#334155]">
+                  {employees.map(emp => (
+                    <SelectItem key={emp.id} value={emp.id} className="text-white hover:bg-[#334155]">
+                      {emp.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-sm text-[#94a3b8] mb-1.5 block">PTO Type</label>
+              <Select value={newPto.pto_type} onValueChange={(val) => setNewPto(prev => ({ ...prev, pto_type: val }))}>
+                <SelectTrigger className="bg-[#1e293b] border-[#334155] text-white" data-testid="pto-type-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-[#1e293b] border-[#334155]">
+                  <SelectItem value="vacation" className="text-white hover:bg-[#334155]">Vacation</SelectItem>
+                  <SelectItem value="mydays" className="text-white hover:bg-[#334155]">MyDays</SelectItem>
+                  <SelectItem value="caregiving" className="text-white hover:bg-[#334155]">Caregiving</SelectItem>
+                  <SelectItem value="bereavement" className="text-white hover:bg-[#334155]">Bereavement</SelectItem>
+                  <SelectItem value="sick" className="text-white hover:bg-[#334155]">Sick</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-sm text-[#94a3b8] mb-1.5 block">Dates (YYYY-MM-DD, comma or space separated)</label>
+              <Input
+                type="text"
+                value={newPto.dates}
+                onChange={(e) => setNewPto(prev => ({ ...prev, dates: e.target.value }))}
+                placeholder="2026-01-15, 2026-01-16"
+                className="bg-[#1e293b] border-[#334155] text-white placeholder:text-[#64748b]"
+                data-testid="pto-dates-input"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setAddPtoModal(false)}
+              className="border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAddPto}
+              className="bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#020617]"
+              data-testid="save-pto-btn"
+            >
+              Add PTO
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Company Holiday Modal */}
       <Dialog open={holidayModal.open} onOpenChange={(open) => !open && setHolidayModal({ open: false, mode: "add", date: null })}>
