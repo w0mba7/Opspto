@@ -39,7 +39,6 @@ EMPLOYEES = [
     {"name": "Grant T", "first_name": "Grant"},
     {"name": "Kris E", "first_name": "Kris"},
     {"name": "Leon B", "first_name": "Leon"},
-    {"name": "Mike S", "first_name": "Mike"},
     {"name": "Nicole B", "first_name": "Nicole"},
     {"name": "Rob B", "first_name": "Rob"},
     {"name": "Sam T", "first_name": "Sam"},
@@ -155,6 +154,7 @@ async def send_email_async(to: str, subject: str, html: str):
         logging.error(f"Failed to send email: {e}")
 
 async def notify_admin_new_request(request: dict):
+    admin_url = "https://vacay-planner-9.preview.emergentagent.com/admin"
     subject = f"🗓️ New PTO Request from {request['employee_name']}"
     html = f"""
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -165,7 +165,10 @@ async def notify_admin_new_request(request: dict):
             <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Days:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{len(request['dates'])} day(s)</td></tr>
             <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Dates:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{', '.join(request['dates'])}</td></tr>
         </table>
-        <p style="color: #666;">Please log in to the Identity Ops PTO calendar to approve or reject this request.</p>
+        <p style="margin: 24px 0;">
+            <a href="{admin_url}" style="background-color: #38bdf8; color: #020617; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">Review & Approve</a>
+        </p>
+        <p style="color: #666; font-size: 12px;">Or go to: {admin_url}</p>
     </div>
     """
     await send_email_async(ADMIN_EMAIL, subject, html)

@@ -153,7 +153,7 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
           {/* Employee list hint */}
           {!isAdminMode && (
             <p className="text-center text-[#64748b] text-sm mt-6">
-              Team members: Alex, Dino, Grant, Kris, Leon, Mike, Nicole, Rob, Sam
+              Enter your first name to access the calendar
             </p>
           )}
         </div>
