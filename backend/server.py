@@ -112,6 +112,10 @@ class LoginRequest(BaseModel):
 class AdminLoginRequest(BaseModel):
     pin: str
 
+class AdminPTOUpdate(BaseModel):
+    dates: List[str]
+    pto_type: str
+
 class AdminPTOCreate(BaseModel):
     employee_id: str
     dates: List[str]
@@ -517,6 +521,75 @@ async def delete_company_holiday(holiday_id: str):
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Company holiday not found")
     return {"success": True, "message": "Company holiday deleted"}
+
+# Admin update PTO request
+@api_router.put("/admin/pto-requests/{request_id}")
+async def admin_update_pto_request(request_id: str, update: AdminPTOUpdate):
+    pto_request = await db.pto_requests.find_one({"id": request_id}, {"_id": 0})
+    if not pto_request:
+        raise HTTPException(status_code=404, detail="PTO request not found")
+    
+    employee = await db.employees.find_one({"id": pto_request["employee_id"]}, {"_id": 0})
+    if not employee:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    
+    # Check for company holidays
+    company_holidays = await db.company_holidays.find({}, {"_id": 0}).to_list(100)
+    holiday_set = {bd["date"] for bd in company_holidays}
+    blocked_dates = [d for d in update.dates if d in holiday_set]
+    if blocked_dates:
+        blocked_names = [next((bd["name"] for bd in company_holidays if bd["date"] == d), d) for d in blocked_dates]
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Cannot set time off on company holidays: {', '.join(blocked_names)}"
+        )
+    
+    old_days = len(pto_request["dates"])
+    new_days = len(update.dates)
+    old_type = pto_request["pto_type"]
+    new_type = update.pto_type
+    
+    # Handle balance changes for approved requests
+    if pto_request["status"] == "approved":
+        # Refund old balance if it was a tracked type
+        if old_type not in ["sick", "bereavement"]:
+            old_balance_key = f"{old_type}_balance"
+            current_balance = employee[old_balance_key]
+            await db.employees.update_one(
+                {"id": pto_request["employee_id"]},
+                {"$set": {old_balance_key: current_balance + old_days}}
+            )
+            # Refresh employee data
+            employee = await db.employees.find_one({"id": pto_request["employee_id"]}, {"_id": 0})
+        
+        # Deduct new balance if it's a tracked type
+        if new_type not in ["sick", "bereavement"]:
+            new_balance_key = f"{new_type}_balance"
+            current_balance = employee[new_balance_key]
+            if new_days > current_balance:
+                # Undo the refund if we can't deduct
+                if old_type not in ["sick", "bereavement"]:
+                    old_balance_key = f"{old_type}_balance"
+                    await db.employees.update_one(
+                        {"id": pto_request["employee_id"]},
+                        {"$set": {old_balance_key: employee[old_balance_key] - old_days}}
+                    )
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Insufficient {new_type} balance. Available: {current_balance}, Requested: {new_days}"
+                )
+            await db.employees.update_one(
+                {"id": pto_request["employee_id"]},
+                {"$set": {new_balance_key: current_balance - new_days}}
+            )
+    
+    # Update the request
+    await db.pto_requests.update_one(
+        {"id": request_id},
+        {"$set": {"dates": update.dates, "pto_type": update.pto_type}}
+    )
+    
+    return {"success": True, "message": "Request updated"}
 
 # Admin delete any PTO request
 @api_router.delete("/admin/pto-requests/{request_id}")
