@@ -63,6 +63,8 @@ export default function AdminDashboard({ onLogout }) {
   const [deleteHolidayDialog, setDeleteHolidayDialog] = useState({ open: false, holiday: null });
   const [addPtoModal, setAddPtoModal] = useState(false);
   const [newPto, setNewPto] = useState({ employee_id: "", dates: "", pto_type: "vacation" });
+  const [editPtoModal, setEditPtoModal] = useState(false);
+  const [editPto, setEditPto] = useState({ request: null, dates: "", pto_type: "vacation" });
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -155,7 +157,7 @@ export default function AdminDashboard({ onLogout }) {
       return;
     }
     
-    // Parse dates (comma or space separated)
+    // Parse dates (comma or space separated) and ensure proper format
     const dates = newPto.dates.split(/[,\s]+/).map(d => d.trim()).filter(d => d);
     
     try {
@@ -170,6 +172,28 @@ export default function AdminDashboard({ onLogout }) {
       fetchData();
     } catch (error) {
       toast.error(error.response?.data?.detail || "Failed to add PTO");
+    }
+  };
+
+  const handleEditPto = async () => {
+    if (!editPto.request || !editPto.dates) {
+      toast.error("Please enter dates");
+      return;
+    }
+    
+    const dates = editPto.dates.split(/[,\s]+/).map(d => d.trim()).filter(d => d);
+    
+    try {
+      await axios.put(`${API}/admin/pto-requests/${editPto.request.id}`, {
+        dates: dates,
+        pto_type: editPto.pto_type
+      });
+      toast.success("PTO updated successfully");
+      setEditPtoModal(false);
+      setEditPto({ request: null, dates: "", pto_type: "vacation" });
+      fetchData();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to update PTO");
     }
   };
 
@@ -464,15 +488,33 @@ export default function AdminDashboard({ onLogout }) {
                                 <td className="text-[#f8fafc] text-sm">{formatDates(request.dates)}</td>
                                 <td>{getStatusBadge(request.status, request.auto_approved)}</td>
                                 <td className="text-right">
-                                  <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    className="h-7 w-7 text-[#64748b] hover:text-red-400"
-                                    onClick={() => setDeleteRequestDialog({ open: true, request })}
-                                    data-testid={`delete-request-${request.id}`}
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </Button>
+                                  <div className="flex items-center justify-end gap-1">
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 text-[#64748b] hover:text-white"
+                                      onClick={() => {
+                                        setEditPto({
+                                          request: request,
+                                          dates: request.dates.join(", "),
+                                          pto_type: request.pto_type
+                                        });
+                                        setEditPtoModal(true);
+                                      }}
+                                      data-testid={`edit-request-${request.id}`}
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                    </Button>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 text-[#64748b] hover:text-red-400"
+                                      onClick={() => setDeleteRequestDialog({ open: true, request })}
+                                      data-testid={`delete-request-${request.id}`}
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </Button>
+                                  </div>
                                 </td>
                               </tr>
                             );
@@ -640,6 +682,61 @@ export default function AdminDashboard({ onLogout }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Edit PTO Modal */}
+      <Dialog open={editPtoModal} onOpenChange={setEditPtoModal}>
+        <DialogContent className="bg-[#0f172a] border-[#1e293b] text-white max-w-md" data-testid="edit-pto-modal">
+          <DialogHeader>
+            <DialogTitle className="font-['Outfit']">
+              Edit PTO - {editPto.request?.employee_name}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <label className="text-sm text-[#94a3b8] mb-1.5 block">PTO Type</label>
+              <Select value={editPto.pto_type} onValueChange={(val) => setEditPto(prev => ({ ...prev, pto_type: val }))}>
+                <SelectTrigger className="bg-[#1e293b] border-[#334155] text-white" data-testid="edit-pto-type-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-[#1e293b] border-[#334155]">
+                  <SelectItem value="vacation" className="text-white hover:bg-[#334155]">Vacation</SelectItem>
+                  <SelectItem value="mydays" className="text-white hover:bg-[#334155]">MyDays</SelectItem>
+                  <SelectItem value="caregiving" className="text-white hover:bg-[#334155]">Caregiving</SelectItem>
+                  <SelectItem value="bereavement" className="text-white hover:bg-[#334155]">Bereavement</SelectItem>
+                  <SelectItem value="sick" className="text-white hover:bg-[#334155]">Sick</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-sm text-[#94a3b8] mb-1.5 block">Dates (YYYY-MM-DD, comma separated)</label>
+              <Input
+                type="text"
+                value={editPto.dates}
+                onChange={(e) => setEditPto(prev => ({ ...prev, dates: e.target.value }))}
+                placeholder="2026-01-15, 2026-01-16"
+                className="bg-[#1e293b] border-[#334155] text-white placeholder:text-[#64748b]"
+                data-testid="edit-pto-dates-input"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setEditPtoModal(false)}
+              className="border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleEditPto}
+              className="bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#020617]"
+              data-testid="save-edit-pto-btn"
+            >
+              Save Changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Delete Request Confirmation */}
       <AlertDialog open={deleteRequestDialog.open} onOpenChange={(open) => !open && setDeleteRequestDialog({ open: false, request: null })}>
