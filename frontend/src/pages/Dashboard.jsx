@@ -46,7 +46,7 @@ const PTO_TYPES = [
   { id: "vacation", label: "Vacation", icon: Palmtree, color: "#22d3ee", bgClass: "pto-vacation" },
   { id: "mydays", label: "MyDays", icon: Sparkles, color: "#c084fc", bgClass: "pto-mydays" },
   { id: "caregiving", label: "Caregiving", icon: Heart, color: "#f472b6", bgClass: "pto-caregiving" },
-  { id: "bereavement", label: "Bereavement", icon: Flower2, color: "#a78bfa", bgClass: "pto-bereavement" },
+  { id: "bereavement", label: "Bereavement", icon: Flower2, color: "#64748b", bgClass: "pto-bereavement" },
   { id: "sick", label: "Sick", icon: Thermometer, color: "#fb923c", bgClass: "pto-sick" },
 ];
 
@@ -379,7 +379,7 @@ export default function Dashboard({ user, onLogout }) {
                 <span className="text-[#94a3b8]">Pending</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded bg-violet-500/30" />
+                <div className="w-2.5 h-2.5 rounded bg-yellow-500/30" />
                 <span className="text-[#94a3b8]">Holiday</span>
               </div>
             </div>
@@ -414,14 +414,14 @@ export default function Dashboard({ user, onLogout }) {
                   >
                     <div className="flex items-center justify-between mb-1">
                       <span className={`text-sm font-medium ${
-                        holiday ? "text-violet-400" : isToday(day) ? "text-[#818cf8]" : "text-[#f8fafc]"
+                        holiday ? "text-yellow-500" : isToday(day) ? "text-[#818cf8]" : "text-[#f8fafc]"
                       }`}>
                         {format(day, "d")}
                       </span>
                       {isSelected && <Check className="w-3 h-3 text-[#38bdf8]" />}
                     </div>
                     {holiday && (
-                      <div className="text-[10px] text-violet-400 truncate mb-1" title={holidayInfo?.name}>
+                      <div className="text-[10px] text-yellow-500 truncate mb-1" title={holidayInfo?.name}>
                         {holidayInfo?.name}
                       </div>
                     )}
