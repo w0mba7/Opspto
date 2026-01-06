@@ -518,6 +518,28 @@ async def delete_company_holiday(holiday_id: str):
         raise HTTPException(status_code=404, detail="Company holiday not found")
     return {"success": True, "message": "Company holiday deleted"}
 
+# Admin delete any PTO request
+@api_router.delete("/admin/pto-requests/{request_id}")
+async def admin_delete_pto_request(request_id: str):
+    pto_request = await db.pto_requests.find_one({"id": request_id}, {"_id": 0})
+    if not pto_request:
+        raise HTTPException(status_code=404, detail="PTO request not found")
+    
+    # Refund balance if it was approved and not sick/bereavement
+    if pto_request["status"] == "approved" and pto_request["pto_type"] not in ["sick", "bereavement"]:
+        employee = await db.employees.find_one({"id": pto_request["employee_id"]})
+        if employee:
+            balance_key = f"{pto_request['pto_type']}_balance"
+            days_refund = len(pto_request["dates"])
+            new_balance = employee[balance_key] + days_refund
+            await db.employees.update_one(
+                {"id": pto_request["employee_id"]},
+                {"$set": {balance_key: new_balance}}
+            )
+    
+    await db.pto_requests.delete_one({"id": request_id})
+    return {"success": True, "message": "Request deleted"}
+
 # Admin manually add PTO for employee
 @api_router.post("/admin/add-pto", response_model=PTORequestResponse)
 async def admin_add_pto(request: AdminPTOCreate):

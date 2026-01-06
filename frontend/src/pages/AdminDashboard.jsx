@@ -57,6 +57,7 @@ export default function AdminDashboard({ onLogout }) {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
   const [confirmDialog, setConfirmDialog] = useState({ open: false, type: null, request: null });
+  const [deleteRequestDialog, setDeleteRequestDialog] = useState({ open: false, request: null });
   const [holidayModal, setHolidayModal] = useState({ open: false, mode: "add", date: null });
   const [newHoliday, setNewHoliday] = useState({ date: "", name: "" });
   const [deleteHolidayDialog, setDeleteHolidayDialog] = useState({ open: false, holiday: null });
@@ -169,6 +170,17 @@ export default function AdminDashboard({ onLogout }) {
       fetchData();
     } catch (error) {
       toast.error(error.response?.data?.detail || "Failed to add PTO");
+    }
+  };
+
+  const handleDeleteRequest = async (request) => {
+    try {
+      await axios.delete(`${API}/admin/pto-requests/${request.id}`);
+      toast.success(`Deleted ${request.employee_name}'s request`);
+      setDeleteRequestDialog({ open: false, request: null });
+      fetchData();
+    } catch (error) {
+      toast.error("Failed to delete request");
     }
   };
 
@@ -429,6 +441,7 @@ export default function AdminDashboard({ onLogout }) {
                           <th>Type</th>
                           <th>Dates</th>
                           <th>Status</th>
+                          <th className="text-right">Action</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -450,6 +463,17 @@ export default function AdminDashboard({ onLogout }) {
                                 </td>
                                 <td className="text-[#f8fafc] text-sm">{formatDates(request.dates)}</td>
                                 <td>{getStatusBadge(request.status, request.auto_approved)}</td>
+                                <td className="text-right">
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-7 w-7 text-[#64748b] hover:text-red-400"
+                                    onClick={() => setDeleteRequestDialog({ open: true, request })}
+                                    data-testid={`delete-request-${request.id}`}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </Button>
+                                </td>
                               </tr>
                             );
                           })}
@@ -612,6 +636,34 @@ export default function AdminDashboard({ onLogout }) {
               }
             >
               {confirmDialog.type === "approve" ? "Approve" : "Reject"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Delete Request Confirmation */}
+      <AlertDialog open={deleteRequestDialog.open} onOpenChange={(open) => !open && setDeleteRequestDialog({ open: false, request: null })}>
+        <AlertDialogContent className="bg-[#0f172a] border-[#1e293b]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-white font-['Outfit']">Delete Request?</AlertDialogTitle>
+            <AlertDialogDescription className="text-[#94a3b8]">
+              {deleteRequestDialog.request && (
+                <>
+                  This will delete {deleteRequestDialog.request.employee_name}'s {deleteRequestDialog.request.pto_type} request.
+                  {deleteRequestDialog.request.status === "approved" && " Their balance will be refunded."}
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => handleDeleteRequest(deleteRequestDialog.request)}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
