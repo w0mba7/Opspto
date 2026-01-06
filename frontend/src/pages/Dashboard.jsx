@@ -36,6 +36,12 @@ import {
 import { API } from "@/App";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths, subMonths, isToday, startOfWeek, endOfWeek } from "date-fns";
 
+// Helper to parse date string without timezone shift
+const parseDate = (dateStr) => {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
 const PTO_TYPES = [
   { id: "vacation", label: "Vacation", icon: Palmtree, color: "#22d3ee", bgClass: "pto-vacation" },
   { id: "mydays", label: "MyDays", icon: Sparkles, color: "#c084fc", bgClass: "pto-mydays" },
@@ -486,8 +492,8 @@ export default function Dashboard({ user, onLogout }) {
                           <span className="text-sm text-white">{typeConfig?.label}</span>
                         </div>
                         <span className="text-xs text-[#64748b]">
-                          {req.dates.length} day{req.dates.length > 1 ? "s" : ""} • {format(new Date(req.dates[0]), "MMM d")}
-                          {req.dates.length > 1 && ` - ${format(new Date(req.dates[req.dates.length - 1]), "MMM d")}`}
+                          {req.dates.length} day{req.dates.length > 1 ? "s" : ""} • {format(parseDate(req.dates[0]), "MMM d")}
+                          {req.dates.length > 1 && ` - ${format(parseDate(req.dates[req.dates.length - 1]), "MMM d")}`}
                         </span>
                         {req.auto_approved && (
                           <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/50 text-[10px]">Auto</Badge>
@@ -536,7 +542,7 @@ export default function Dashboard({ user, onLogout }) {
                     key={date}
                     className="px-2 py-1 bg-[#1e293b] rounded-full text-xs text-[#f8fafc]"
                   >
-                    {format(new Date(date), "MMM d")}
+                    {format(parseDate(date), "MMM d")}
                   </span>
                 ))}
               </div>
