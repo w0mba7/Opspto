@@ -39,7 +39,7 @@ import {
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { API } from "@/App";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 
 const PTO_CONFIG = {
   vacation: { label: "Vacation", icon: Palmtree, color: "#22d3ee" },
@@ -208,12 +208,18 @@ export default function AdminDashboard({ onLogout }) {
     }
   };
 
+  // Helper to parse date string without timezone shift
+  const parseDate = (dateStr) => {
+    const [year, month, day] = dateStr.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  };
+
   const formatDates = (dates) => {
     if (dates.length === 1) {
-      return format(new Date(dates[0]), "MMM d, yyyy");
+      return format(parseDate(dates[0]), "MMM d, yyyy");
     }
     const sorted = [...dates].sort();
-    return `${format(new Date(sorted[0]), "MMM d")} - ${format(new Date(sorted[sorted.length - 1]), "MMM d, yyyy")}`;
+    return `${format(parseDate(sorted[0]), "MMM d")} - ${format(parseDate(sorted[sorted.length - 1]), "MMM d, yyyy")}`;
   };
 
   const getStatusBadge = (status, autoApproved = false) => {
@@ -557,7 +563,7 @@ export default function AdminDashboard({ onLogout }) {
                       <div key={bd.id} className="flex items-center justify-between p-3 hover:bg-[#1e293b]/50" data-testid={`holiday-${bd.id}`}>
                         <div>
                           <p className="text-sm text-white">{bd.name}</p>
-                          <p className="text-xs text-[#64748b]">{format(new Date(bd.date + 'T00:00:00'), "MMM d, yyyy")}</p>
+                          <p className="text-xs text-[#64748b]">{format(parseDate(bd.date), "MMM d, yyyy")}</p>
                         </div>
                         <div className="flex items-center gap-1">
                           <Button
