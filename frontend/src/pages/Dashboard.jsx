@@ -435,7 +435,7 @@ export default function Dashboard({ user, onLogout }) {
                             'Dino': { bg: 'rgba(168, 85, 247, 0.2)', text: '#a855f7', border: '#7c3aed' },
                             'Grant': { bg: 'rgba(34, 197, 94, 0.2)', text: '#22c55e', border: '#16a34a' },
                             'Kris': { bg: 'rgba(244, 114, 182, 0.2)', text: '#f472b6', border: '#db2777' },
-                            'Leon': { bg: 'rgba(250, 204, 21, 0.2)', text: '#fde047', border: '#eab308' },
+                            'Leon': { bg: 'rgba(239, 68, 68, 0.2)', text: '#f87171', border: '#dc2626' },
                             'Nicole': { bg: 'rgba(96, 165, 250, 0.2)', text: '#60a5fa', border: '#2563eb' },
                             'Rob': { bg: 'rgba(74, 222, 128, 0.2)', text: '#4ade80', border: '#22c55e' },
                             'Sam': { bg: 'rgba(251, 207, 232, 0.2)', text: '#fbcfe8', border: '#f9a8d4' },
