@@ -561,7 +561,7 @@ export default function Dashboard({ user, onLogout }) {
               >
                 {PTO_TYPES.map(type => {
                   const Icon = type.icon;
-                  const balance = (type.id === "sick" || type.id === "bereavement") ? "∞" : currentUser[`${type.id}_balance`];
+                  const balance = (type.id === "sick" || type.id === "bereavement") ? "∞" : formatBalance(currentUser[`${type.id}_balance`]);
                   return (
                     <Label
                       key={type.id}
@@ -597,6 +597,19 @@ export default function Dashboard({ user, onLogout }) {
                   );
                 })}
               </RadioGroup>
+            </div>
+
+            <div className="flex items-center space-x-3 p-3 bg-[#1e293b]/50 rounded-lg">
+              <Checkbox 
+                id="half-day" 
+                checked={isHalfDay}
+                onCheckedChange={setIsHalfDay}
+                className="border-[#64748b] data-[state=checked]:bg-[#38bdf8] data-[state=checked]:border-[#38bdf8]"
+              />
+              <Label htmlFor="half-day" className="text-sm text-white cursor-pointer">
+                Half-day request
+                <span className="text-xs text-[#64748b] ml-2">(0.5 days per date selected)</span>
+              </Label>
             </div>
           </div>
 
