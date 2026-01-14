@@ -752,6 +752,104 @@ export default function AdminDashboard({ onLogout }) {
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* Edit Balance Modal */}
+      <Dialog open={editBalanceModal} onOpenChange={setEditBalanceModal}>
+        <DialogContent className="bg-[#0f172a] border-[#1e293b] text-white max-w-sm" data-testid="edit-balance-modal">
+          <DialogHeader>
+            <DialogTitle className="font-['Outfit']">
+              Edit Balances - {editBalance.employee?.name}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <label className="text-sm text-[#94a3b8] mb-1.5 block">Vacation Days</label>
+              <Input
+                type="number"
+                step="0.5"
+                value={editBalance.vacation}
+                onChange={(e) => setEditBalance(prev => ({ ...prev, vacation: e.target.value }))}
+                className="bg-[#1e293b] border-[#334155] text-white"
+              />
+            </div>
+            <div>
+              <label className="text-sm text-[#94a3b8] mb-1.5 block">MyDays</label>
+              <Input
+                type="number"
+                step="0.5"
+                value={editBalance.mydays}
+                onChange={(e) => setEditBalance(prev => ({ ...prev, mydays: e.target.value }))}
+                className="bg-[#1e293b] border-[#334155] text-white"
+              />
+            </div>
+            <div>
+              <label className="text-sm text-[#94a3b8] mb-1.5 block">Caregiving Days</label>
+              <Input
+                type="number"
+                step="0.5"
+                value={editBalance.caregiving}
+                onChange={(e) => setEditBalance(prev => ({ ...prev, caregiving: e.target.value }))}
+                className="bg-[#1e293b] border-[#334155] text-white"
+              />
+            </div>
+            <div>
+              <label className="text-sm text-[#94a3b8] mb-1.5 block">Bereavement Days</label>
+              <Input
+                type="number"
+                step="0.5"
+                value={editBalance.bereavement}
+                onChange={(e) => setEditBalance(prev => ({ ...prev, bereavement: e.target.value }))}
+                className="bg-[#1e293b] border-[#334155] text-white"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setEditBalanceModal(false)}
+              className="border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleEditBalance}
+              className="bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#020617]"
+            >
+              Save Changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Year-End Reset Confirmation */}
+      <AlertDialog open={yearEndDialog} onOpenChange={setYearEndDialog}>
+        <AlertDialogContent className="bg-[#0f172a] border-[#1e293b]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-white font-['Outfit']">Year-End Reset</AlertDialogTitle>
+            <AlertDialogDescription className="text-[#94a3b8]">
+              This will reset all employee balances for the new year:
+              <ul className="list-disc list-inside mt-2 space-y-1">
+                <li>Vacation: 15 days + up to 5 carry-over from unused balance</li>
+                <li>MyDays: Reset to 7 days</li>
+                <li>Caregiving: Reset to 5 days</li>
+                <li>Bereavement: Reset to 5 days</li>
+              </ul>
+              <p className="mt-3 text-amber-400">This action cannot be undone.</p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleYearEndReset}
+              className="bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#020617]"
+            >
+              Run Year-End Reset
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Edit PTO Modal */}
       <Dialog open={editPtoModal} onOpenChange={setEditPtoModal}>
         <DialogContent className="bg-[#0f172a] border-[#1e293b] text-white max-w-md" data-testid="edit-pto-modal">
