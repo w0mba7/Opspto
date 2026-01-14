@@ -368,7 +368,7 @@ async def create_pto_request(request: PTORequestCreate):
             raise HTTPException(status_code=400, detail="Invalid PTO type")
         
         current_balance = employee[balance_key]
-        days_requested = len(request.dates)
+        days_requested = len(request.dates) * (0.5 if request.is_half_day else 1)
         
         if days_requested > current_balance:
             raise HTTPException(
@@ -387,7 +387,8 @@ async def create_pto_request(request: PTORequestCreate):
         dates=request.dates,
         pto_type=request.pto_type,
         status="approved" if can_auto_approve else "pending",
-        auto_approved=can_auto_approve
+        auto_approved=can_auto_approve,
+        is_half_day=request.is_half_day
     )
     
     await db.pto_requests.insert_one(pto_request.model_dump())
@@ -395,7 +396,7 @@ async def create_pto_request(request: PTORequestCreate):
     # If auto-approved, deduct balance
     if can_auto_approve:
         balance_key = f"{request.pto_type}_balance"
-        days_used = len(request.dates)
+        days_used = len(request.dates) * (0.5 if request.is_half_day else 1)
         new_balance = employee[balance_key] - days_used
         await db.employees.update_one(
             {"id": request.employee_id},
@@ -420,11 +421,12 @@ async def cancel_pto_request(request_id: str, employee_id: str):
         raise HTTPException(status_code=403, detail="Not authorized to cancel this request")
     
     if pto_request["status"] == "approved":
-        # Refund balance if not sick days
-        if pto_request["pto_type"] != "sick":
+        # Refund balance if not sick/bereavement days
+        if pto_request["pto_type"] not in ["sick", "bereavement"]:
             employee = await db.employees.find_one({"id": employee_id})
             balance_key = f"{pto_request['pto_type']}_balance"
-            days_refund = len(pto_request["dates"])
+            is_half_day = pto_request.get("is_half_day", False)
+            days_refund = len(pto_request["dates"]) * (0.5 if is_half_day else 1)
             new_balance = employee[balance_key] + days_refund
             await db.employees.update_one(
                 {"id": employee_id},
@@ -451,7 +453,8 @@ async def approve_pto_request(request_id: str):
             raise HTTPException(status_code=404, detail="Employee not found")
         
         balance_key = f"{pto_request['pto_type']}_balance"
-        days_used = len(pto_request["dates"])
+        is_half_day = pto_request.get("is_half_day", False)
+        days_used = len(pto_request["dates"]) * (0.5 if is_half_day else 1)
         new_balance = employee[balance_key] - days_used
         
         if new_balance < 0:
@@ -549,8 +552,8 @@ async def admin_update_pto_request(request_id: str, update: AdminPTOUpdate):
             detail=f"Cannot set time off on company holidays: {', '.join(blocked_names)}"
         )
     
-    old_days = len(pto_request["dates"])
-    new_days = len(update.dates)
+    old_days = len(pto_request["dates"]) * (0.5 if pto_request.get("is_half_day", False) else 1)
+    new_days = len(update.dates) * (0.5 if update.is_half_day else 1)
     old_type = pto_request["pto_type"]
     new_type = update.pto_type
     
@@ -591,7 +594,7 @@ async def admin_update_pto_request(request_id: str, update: AdminPTOUpdate):
     # Update the request
     await db.pto_requests.update_one(
         {"id": request_id},
-        {"$set": {"dates": update.dates, "pto_type": update.pto_type}}
+        {"$set": {"dates": update.dates, "pto_type": update.pto_type, "is_half_day": update.is_half_day}}
     )
     
     return {"success": True, "message": "Request updated"}
@@ -608,7 +611,8 @@ async def admin_delete_pto_request(request_id: str):
         employee = await db.employees.find_one({"id": pto_request["employee_id"]})
         if employee:
             balance_key = f"{pto_request['pto_type']}_balance"
-            days_refund = len(pto_request["dates"])
+            is_half_day = pto_request.get("is_half_day", False)
+            days_refund = len(pto_request["dates"]) * (0.5 if is_half_day else 1)
             new_balance = employee[balance_key] + days_refund
             await db.employees.update_one(
                 {"id": pto_request["employee_id"]},
@@ -644,7 +648,7 @@ async def admin_add_pto(request: AdminPTOCreate):
             raise HTTPException(status_code=400, detail="Invalid PTO type")
         
         current_balance = employee[balance_key]
-        days_requested = len(request.dates)
+        days_requested = len(request.dates) * (0.5 if request.is_half_day else 1)
         
         if days_requested > current_balance:
             raise HTTPException(
@@ -666,7 +670,8 @@ async def admin_add_pto(request: AdminPTOCreate):
         dates=request.dates,
         pto_type=request.pto_type,
         status="approved",
-        auto_approved=False
+        auto_approved=False,
+        is_half_day=request.is_half_day
     )
     
     await db.pto_requests.insert_one(pto_request.model_dump())
