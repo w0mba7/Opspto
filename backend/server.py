@@ -119,6 +119,12 @@ class AdminPTOUpdate(BaseModel):
     pto_type: str
     is_half_day: bool = False
 
+class EmployeeBalanceUpdate(BaseModel):
+    vacation_balance: Optional[float] = None
+    mydays_balance: Optional[float] = None
+    caregiving_balance: Optional[float] = None
+    bereavement_balance: Optional[float] = None
+
 class AdminPTOCreate(BaseModel):
     employee_id: str
     dates: List[str]
@@ -529,6 +535,63 @@ async def delete_company_holiday(holiday_id: str):
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Company holiday not found")
     return {"success": True, "message": "Company holiday deleted"}
+
+# Admin update employee balances
+@api_router.put("/admin/employees/{employee_id}/balance")
+async def update_employee_balance(employee_id: str, update: EmployeeBalanceUpdate):
+    employee = await db.employees.find_one({"id": employee_id}, {"_id": 0})
+    if not employee:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    
+    update_fields = {}
+    if update.vacation_balance is not None:
+        update_fields["vacation_balance"] = update.vacation_balance
+    if update.mydays_balance is not None:
+        update_fields["mydays_balance"] = update.mydays_balance
+    if update.caregiving_balance is not None:
+        update_fields["caregiving_balance"] = update.caregiving_balance
+    if update.bereavement_balance is not None:
+        update_fields["bereavement_balance"] = update.bereavement_balance
+    
+    if update_fields:
+        await db.employees.update_one(
+            {"id": employee_id},
+            {"$set": update_fields}
+        )
+    
+    return {"success": True, "message": "Balance updated"}
+
+# Year-end carry-over (up to 5 vacation days)
+@api_router.post("/admin/year-end-reset")
+async def year_end_reset():
+    employees = await db.employees.find({}, {"_id": 0}).to_list(100)
+    results = []
+    
+    for emp in employees:
+        # Calculate carry-over (max 5 vacation days)
+        current_vacation = emp.get("vacation_balance", 0)
+        carry_over = min(current_vacation, 5)
+        
+        # Reset balances with carry-over
+        new_balances = {
+            "vacation_balance": DEFAULT_PTO["vacation"] + carry_over,
+            "mydays_balance": DEFAULT_PTO["mydays"],
+            "caregiving_balance": DEFAULT_PTO["caregiving"],
+            "bereavement_balance": DEFAULT_PTO["bereavement"]
+        }
+        
+        await db.employees.update_one(
+            {"id": emp["id"]},
+            {"$set": new_balances}
+        )
+        
+        results.append({
+            "name": emp["name"],
+            "carry_over": carry_over,
+            "new_vacation_balance": new_balances["vacation_balance"]
+        })
+    
+    return {"success": True, "message": "Year-end reset complete", "results": results}
 
 # Admin update PTO request
 @api_router.put("/admin/pto-requests/{request_id}")
