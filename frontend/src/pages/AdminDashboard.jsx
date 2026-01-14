@@ -35,7 +35,8 @@ import {
   Trash2,
   Zap,
   Flower2,
-  CalendarPlus
+  CalendarPlus,
+  RotateCcw
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -66,6 +67,9 @@ export default function AdminDashboard({ onLogout }) {
   const [newPto, setNewPto] = useState({ employee_id: "", dates: "", pto_type: "vacation", is_half_day: false });
   const [editPtoModal, setEditPtoModal] = useState(false);
   const [editPto, setEditPto] = useState({ request: null, dates: "", pto_type: "vacation", is_half_day: false });
+  const [editBalanceModal, setEditBalanceModal] = useState(false);
+  const [editBalance, setEditBalance] = useState({ employee: null, vacation: 0, mydays: 0, caregiving: 0, bereavement: 0 });
+  const [yearEndDialog, setYearEndDialog] = useState(false);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -197,6 +201,33 @@ export default function AdminDashboard({ onLogout }) {
       fetchData();
     } catch (error) {
       toast.error(error.response?.data?.detail || "Failed to update PTO");
+    }
+  };
+
+  const handleEditBalance = async () => {
+    try {
+      await axios.put(`${API}/admin/employees/${editBalance.employee.id}/balance`, {
+        vacation_balance: parseFloat(editBalance.vacation),
+        mydays_balance: parseFloat(editBalance.mydays),
+        caregiving_balance: parseFloat(editBalance.caregiving),
+        bereavement_balance: parseFloat(editBalance.bereavement)
+      });
+      toast.success(`Updated ${editBalance.employee.name}'s balances`);
+      setEditBalanceModal(false);
+      fetchData();
+    } catch (error) {
+      toast.error("Failed to update balance");
+    }
+  };
+
+  const handleYearEndReset = async () => {
+    try {
+      const response = await axios.post(`${API}/admin/year-end-reset`);
+      toast.success("Year-end reset complete! Vacation days carried over (max 5).");
+      setYearEndDialog(false);
+      fetchData();
+    } catch (error) {
+      toast.error("Failed to perform year-end reset");
     }
   };
 
@@ -606,10 +637,22 @@ export default function AdminDashboard({ onLogout }) {
             {/* Employee Balances */}
             <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="employee-balances-card">
               <CardHeader className="border-b border-[#1e293b] py-3 px-4">
-                <CardTitle className="text-base font-['Outfit'] text-white flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#818cf8]" />
-                  Employee Balances
-                </CardTitle>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base font-['Outfit'] text-white flex items-center gap-2">
+                    <Users className="w-4 h-4 text-[#818cf8]" />
+                    Employee Balances
+                  </CardTitle>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setYearEndDialog(true)}
+                    className="h-7 px-2 text-xs border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]"
+                    data-testid="year-end-reset-btn"
+                  >
+                    <RotateCcw className="w-3 h-3 mr-1" />
+                    Year-End Reset
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent className="p-0">
                 <ScrollArea className="max-h-[300px]">
@@ -625,7 +668,18 @@ export default function AdminDashboard({ onLogout }) {
                     </thead>
                     <tbody>
                       {employees.map(emp => (
-                        <tr key={emp.id} data-testid={`employee-balance-${emp.id}`}>
+                        <tr key={emp.id} data-testid={`employee-balance-${emp.id}`} className="cursor-pointer hover:bg-[#1e293b]/70"
+                          onClick={() => {
+                            setEditBalance({
+                              employee: emp,
+                              vacation: emp.vacation_balance,
+                              mydays: emp.mydays_balance,
+                              caregiving: emp.caregiving_balance,
+                              bereavement: emp.bereavement_balance
+                            });
+                            setEditBalanceModal(true);
+                          }}
+                        >
                           <td>
                             <span className="text-white font-medium text-sm">{emp.name}</span>
                           </td>
