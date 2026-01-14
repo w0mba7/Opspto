@@ -733,6 +733,17 @@ export default function AdminDashboard({ onLogout }) {
                 data-testid="edit-pto-dates-input"
               />
             </div>
+            <div className="flex items-center space-x-3">
+              <Checkbox 
+                id="edit-half-day" 
+                checked={editPto.is_half_day}
+                onCheckedChange={(checked) => setEditPto(prev => ({ ...prev, is_half_day: checked }))}
+                className="border-[#64748b] data-[state=checked]:bg-[#38bdf8] data-[state=checked]:border-[#38bdf8]"
+              />
+              <Label htmlFor="edit-half-day" className="text-sm text-white cursor-pointer">
+                Half-day (0.5 days per date)
+              </Label>
+            </div>
           </div>
           <DialogFooter>
             <Button
@@ -828,6 +839,17 @@ export default function AdminDashboard({ onLogout }) {
                 className="bg-[#1e293b] border-[#334155] text-white placeholder:text-[#64748b]"
                 data-testid="pto-dates-input"
               />
+            </div>
+            <div className="flex items-center space-x-3">
+              <Checkbox 
+                id="add-half-day" 
+                checked={newPto.is_half_day}
+                onCheckedChange={(checked) => setNewPto(prev => ({ ...prev, is_half_day: checked }))}
+                className="border-[#64748b] data-[state=checked]:bg-[#38bdf8] data-[state=checked]:border-[#38bdf8]"
+              />
+              <Label htmlFor="add-half-day" className="text-sm text-white cursor-pointer">
+                Half-day (0.5 days per date)
+              </Label>
             </div>
           </div>
           <DialogFooter>
