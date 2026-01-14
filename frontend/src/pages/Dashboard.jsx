@@ -18,6 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { 
   Calendar, 
   ChevronLeft, 
@@ -58,6 +59,7 @@ export default function Dashboard({ user, onLogout }) {
   const [companyHolidays, setCompanyHolidays] = useState([]);
   const [showRequestModal, setShowRequestModal] = useState(false);
   const [selectedPtoType, setSelectedPtoType] = useState("vacation");
+  const [isHalfDay, setIsHalfDay] = useState(false);
   const [loading, setLoading] = useState(false);
   const [currentUser, setCurrentUser] = useState(user);
   const [coverageWarnings, setCoverageWarnings] = useState({});
@@ -134,7 +136,8 @@ export default function Dashboard({ user, onLogout }) {
       const response = await axios.post(`${API}/pto-requests`, {
         employee_id: user.id,
         dates: selectedDates,
-        pto_type: selectedPtoType
+        pto_type: selectedPtoType,
+        is_half_day: isHalfDay
       });
       
       if (response.data.auto_approved) {
@@ -145,6 +148,7 @@ export default function Dashboard({ user, onLogout }) {
       
       setShowRequestModal(false);
       setSelectedDates([]);
+      setIsHalfDay(false);
       fetchData();
     } catch (error) {
       const message = error.response?.data?.detail || "Failed to submit request";
@@ -206,6 +210,10 @@ export default function Dashboard({ user, onLogout }) {
     return pending.reduce((sum, req) => sum + req.dates.length, 0);
   };
 
+  const formatBalance = (balance) => {
+    return Number.isInteger(balance) ? balance : balance.toFixed(1);
+  };
+
   const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
   return (
@@ -246,7 +254,7 @@ export default function Dashboard({ user, onLogout }) {
                 <div>
                   <p className="text-xs text-[#94a3b8]">Vacation</p>
                   <p className="text-lg font-bold text-white font-['Outfit']">
-                    {currentUser.vacation_balance}<span className="text-xs font-normal text-[#64748b]">/15</span>
+                    {formatBalance(currentUser.vacation_balance)}<span className="text-xs font-normal text-[#64748b]">/15</span>
                   </p>
                   {getPendingDays("vacation") > 0 && (
                     <p className="text-xs text-[#facc15]">{getPendingDays("vacation")} pending</p>
@@ -263,7 +271,7 @@ export default function Dashboard({ user, onLogout }) {
                 <div>
                   <p className="text-xs text-[#94a3b8]">MyDays</p>
                   <p className="text-lg font-bold text-white font-['Outfit']">
-                    {currentUser.mydays_balance}<span className="text-xs font-normal text-[#64748b]">/7</span>
+                    {formatBalance(currentUser.mydays_balance)}<span className="text-xs font-normal text-[#64748b]">/7</span>
                   </p>
                   {getPendingDays("mydays") > 0 && (
                     <p className="text-xs text-[#facc15]">{getPendingDays("mydays")} pending</p>
@@ -280,7 +288,7 @@ export default function Dashboard({ user, onLogout }) {
                 <div>
                   <p className="text-xs text-[#94a3b8]">Caregiving</p>
                   <p className="text-lg font-bold text-white font-['Outfit']">
-                    {currentUser.caregiving_balance}<span className="text-xs font-normal text-[#64748b]">/5</span>
+                    {formatBalance(currentUser.caregiving_balance)}<span className="text-xs font-normal text-[#64748b]">/5</span>
                   </p>
                   {getPendingDays("caregiving") > 0 && (
                     <p className="text-xs text-[#facc15]">{getPendingDays("caregiving")} pending</p>
@@ -438,9 +446,9 @@ export default function Dashboard({ user, onLogout }) {
                               className={`pto-pill text-[10px] px-1.5 py-0.5 rounded truncate ${
                                 isPending ? "pto-pending pending-pulse" : typeConfig?.bgClass
                               }`}
-                              title={`${event.employee_name} - ${event.pto_type}${isPending ? " (pending)" : ""}`}
+                              title={`${event.employee_name} - ${event.pto_type}${event.is_half_day ? " (½ day)" : ""}${isPending ? " (pending)" : ""}`}
                             >
-                              {firstName}
+                              {firstName}{event.is_half_day ? " ½" : ""}
                             </div>
                           );
                         })}
