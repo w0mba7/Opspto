@@ -76,19 +76,19 @@ class Employee(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str
     first_name: str
-    vacation_balance: int = DEFAULT_PTO["vacation"]
-    mydays_balance: int = DEFAULT_PTO["mydays"]
-    caregiving_balance: int = DEFAULT_PTO["caregiving"]
-    bereavement_balance: int = DEFAULT_PTO["bereavement"]
+    vacation_balance: float = DEFAULT_PTO["vacation"]
+    mydays_balance: float = DEFAULT_PTO["mydays"]
+    caregiving_balance: float = DEFAULT_PTO["caregiving"]
+    bereavement_balance: float = DEFAULT_PTO["bereavement"]
 
 class EmployeeResponse(BaseModel):
     id: str
     name: str
     first_name: str
-    vacation_balance: int
-    mydays_balance: int
-    caregiving_balance: int
-    bereavement_balance: int
+    vacation_balance: float
+    mydays_balance: float
+    caregiving_balance: float
+    bereavement_balance: float
 
 class PTORequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -100,11 +100,13 @@ class PTORequest(BaseModel):
     status: str = "pending"
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     auto_approved: bool = False
+    is_half_day: bool = False
 
 class PTORequestCreate(BaseModel):
     employee_id: str
     dates: List[str]
     pto_type: str
+    is_half_day: bool = False
 
 class LoginRequest(BaseModel):
     first_name: str
@@ -115,11 +117,13 @@ class AdminLoginRequest(BaseModel):
 class AdminPTOUpdate(BaseModel):
     dates: List[str]
     pto_type: str
+    is_half_day: bool = False
 
 class AdminPTOCreate(BaseModel):
     employee_id: str
     dates: List[str]
     pto_type: str
+    is_half_day: bool = False
 
 class PTORequestResponse(BaseModel):
     id: str
@@ -130,6 +134,7 @@ class PTORequestResponse(BaseModel):
     status: str
     created_at: str
     auto_approved: bool = False
+    is_half_day: bool = False
 
 class CompanyHoliday(BaseModel):
     model_config = ConfigDict(extra="ignore")
