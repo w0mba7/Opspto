@@ -37,6 +37,7 @@ import {
   Flower2,
   CalendarPlus
 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { API } from "@/App";
 import { format, parseISO } from "date-fns";
@@ -62,9 +63,9 @@ export default function AdminDashboard({ onLogout }) {
   const [newHoliday, setNewHoliday] = useState({ date: "", name: "" });
   const [deleteHolidayDialog, setDeleteHolidayDialog] = useState({ open: false, holiday: null });
   const [addPtoModal, setAddPtoModal] = useState(false);
-  const [newPto, setNewPto] = useState({ employee_id: "", dates: "", pto_type: "vacation" });
+  const [newPto, setNewPto] = useState({ employee_id: "", dates: "", pto_type: "vacation", is_half_day: false });
   const [editPtoModal, setEditPtoModal] = useState(false);
-  const [editPto, setEditPto] = useState({ request: null, dates: "", pto_type: "vacation" });
+  const [editPto, setEditPto] = useState({ request: null, dates: "", pto_type: "vacation", is_half_day: false });
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -164,11 +165,12 @@ export default function AdminDashboard({ onLogout }) {
       await axios.post(`${API}/admin/add-pto`, {
         employee_id: newPto.employee_id,
         dates: dates,
-        pto_type: newPto.pto_type
+        pto_type: newPto.pto_type,
+        is_half_day: newPto.is_half_day
       });
       toast.success("PTO added successfully");
       setAddPtoModal(false);
-      setNewPto({ employee_id: "", dates: "", pto_type: "vacation" });
+      setNewPto({ employee_id: "", dates: "", pto_type: "vacation", is_half_day: false });
       fetchData();
     } catch (error) {
       toast.error(error.response?.data?.detail || "Failed to add PTO");
@@ -186,11 +188,12 @@ export default function AdminDashboard({ onLogout }) {
     try {
       await axios.put(`${API}/admin/pto-requests/${editPto.request.id}`, {
         dates: dates,
-        pto_type: editPto.pto_type
+        pto_type: editPto.pto_type,
+        is_half_day: editPto.is_half_day
       });
       toast.success("PTO updated successfully");
       setEditPtoModal(false);
-      setEditPto({ request: null, dates: "", pto_type: "vacation" });
+      setEditPto({ request: null, dates: "", pto_type: "vacation", is_half_day: false });
       fetchData();
     } catch (error) {
       toast.error(error.response?.data?.detail || "Failed to update PTO");
@@ -208,18 +211,23 @@ export default function AdminDashboard({ onLogout }) {
     }
   };
 
+  const formatBalance = (balance) => {
+    return Number.isInteger(balance) ? balance : balance.toFixed(1);
+  };
+
   // Helper to parse date string without timezone shift
   const parseDate = (dateStr) => {
     const [year, month, day] = dateStr.split('-').map(Number);
     return new Date(year, month - 1, day);
   };
 
-  const formatDates = (dates) => {
+  const formatDates = (dates, isHalfDay = false) => {
+    const suffix = isHalfDay ? " (½)" : "";
     if (dates.length === 1) {
-      return format(parseDate(dates[0]), "MMM d, yyyy");
+      return format(parseDate(dates[0]), "MMM d, yyyy") + suffix;
     }
     const sorted = [...dates].sort();
-    return `${format(parseDate(sorted[0]), "MMM d")} - ${format(parseDate(sorted[sorted.length - 1]), "MMM d, yyyy")}`;
+    return `${format(parseDate(sorted[0]), "MMM d")} - ${format(parseDate(sorted[sorted.length - 1]), "MMM d, yyyy")}${suffix}`;
   };
 
   const getStatusBadge = (status, autoApproved = false) => {
@@ -405,7 +413,7 @@ export default function AdminDashboard({ onLogout }) {
                               </td>
                               <td className="md:table-cell flex justify-between items-center md:block py-1 md:py-3">
                                 <span className="text-[#64748b] text-xs md:hidden">Dates</span>
-                                <span className="text-[#f8fafc] text-sm">{formatDates(request.dates)}</span>
+                                <span className="text-[#f8fafc] text-sm">{formatDates(request.dates, request.is_half_day)}</span>
                               </td>
                               <td className="md:table-cell flex justify-between items-center md:block py-1 md:py-3">
                                 <span className="text-[#64748b] text-xs md:hidden">Days</span>
@@ -491,7 +499,7 @@ export default function AdminDashboard({ onLogout }) {
                                     <span className="text-sm" style={{ color: config?.color }}>{config?.label}</span>
                                   </div>
                                 </td>
-                                <td className="text-[#f8fafc] text-sm">{formatDates(request.dates)}</td>
+                                <td className="text-[#f8fafc] text-sm">{formatDates(request.dates, request.is_half_day)}</td>
                                 <td>{getStatusBadge(request.status, request.auto_approved)}</td>
                                 <td className="text-right">
                                   <div className="flex items-center justify-end gap-1">
@@ -503,7 +511,8 @@ export default function AdminDashboard({ onLogout }) {
                                         setEditPto({
                                           request: request,
                                           dates: request.dates.join(", "),
-                                          pto_type: request.pto_type
+                                          pto_type: request.pto_type,
+                                          is_half_day: request.is_half_day || false
                                         });
                                         setEditPtoModal(true);
                                       }}
@@ -621,16 +630,16 @@ export default function AdminDashboard({ onLogout }) {
                             <span className="text-white font-medium text-sm">{emp.name}</span>
                           </td>
                           <td className="text-center">
-                            <span className="text-[#22d3ee] font-semibold text-sm">{emp.vacation_balance}</span>
+                            <span className="text-[#22d3ee] font-semibold text-sm">{formatBalance(emp.vacation_balance)}</span>
                           </td>
                           <td className="text-center">
-                            <span className="text-[#c084fc] font-semibold text-sm">{emp.mydays_balance}</span>
+                            <span className="text-[#c084fc] font-semibold text-sm">{formatBalance(emp.mydays_balance)}</span>
                           </td>
                           <td className="text-center">
-                            <span className="text-[#f472b6] font-semibold text-sm">{emp.caregiving_balance}</span>
+                            <span className="text-[#f472b6] font-semibold text-sm">{formatBalance(emp.caregiving_balance)}</span>
                           </td>
                           <td className="text-center">
-                            <span className="text-[#a78bfa] font-semibold text-sm">{emp.bereavement_balance}</span>
+                            <span className="text-[#94a3b8] font-semibold text-sm">{formatBalance(emp.bereavement_balance)}</span>
                           </td>
                         </tr>
                       ))}
