@@ -408,10 +408,9 @@ async def create_pto_request(request: PTORequestCreate):
             {"id": request.employee_id},
             {"$set": {balance_key: new_balance}}
         )
-        # Send auto-approval notification
-        asyncio.create_task(notify_admin_auto_approved(pto_request.model_dump()))
+        # No email notification for auto-approved requests
     else:
-        # Send new request notification to admin
+        # Send new request notification to admin (only for pending requests)
         asyncio.create_task(notify_admin_new_request(pto_request.model_dump()))
     
     return pto_request.model_dump()
