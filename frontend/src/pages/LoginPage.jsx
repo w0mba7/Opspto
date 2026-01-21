@@ -62,9 +62,11 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
         <div className="w-full max-w-md animate-fadeIn">
           {/* Logo/Brand */}
           <div className="text-center mb-10">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#0f172a] border border-[#1e293b] mb-4 glow-primary">
-              <Calendar className="w-8 h-8 text-[#38bdf8]" />
-            </div>
+            <img 
+              src="https://customer-assets.emergentagent.com/job_pto-calendar-1/artifacts/yx4v460l_NBCUniversal%20rgb_COL-neg_with%20shine_DIGITAL%20ONLY_S.png" 
+              alt="NBCUniversal" 
+              className="h-20 mx-auto mb-4"
+            />
             <h1 className="text-3xl font-bold text-white font-['Outfit']">Identity Ops PTO</h1>
             <p className="text-[#94a3b8] mt-2">Manage your time off with ease</p>
           </div>
