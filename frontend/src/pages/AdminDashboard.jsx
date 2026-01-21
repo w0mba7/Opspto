@@ -658,7 +658,7 @@ export default function AdminDashboard({ onLogout }) {
                 </div>
               </CardHeader>
               <CardContent className="p-0">
-                <ScrollArea className="max-h-[300px]">
+                <ScrollArea className="max-h-[400px]">
                   <table className="admin-table">
                     <thead>
                       <tr>
