@@ -223,10 +223,12 @@ export default function Dashboard({ user, onLogout }) {
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#1e293b] flex items-center justify-center">
-                <Calendar className="w-4 h-4 text-[#38bdf8]" />
-              </div>
-              <div>
+              <img 
+                src="https://customer-assets.emergentagent.com/job_pto-calendar-1/artifacts/yx4v460l_NBCUniversal%20rgb_COL-neg_with%20shine_DIGITAL%20ONLY_S.png" 
+                alt="NBCUniversal" 
+                className="h-8"
+              />
+              <div className="border-l border-[#1e293b] pl-3">
                 <h1 className="text-base font-semibold text-white font-['Outfit']">Identity Ops PTO</h1>
                 <p className="text-xs text-[#64748b]">Welcome, {user.name}</p>
               </div>
