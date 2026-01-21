@@ -68,7 +68,6 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
               className="h-20 mx-auto mb-4"
             />
             <h1 className="text-3xl font-bold text-white font-['Outfit']">Identity Ops PTO</h1>
-            <p className="text-[#94a3b8] mt-2">Manage your time off with ease</p>
           </div>
 
           {/* Login Card */}
@@ -151,13 +150,6 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
               </div>
             </CardContent>
           </Card>
-
-          {/* Employee list hint */}
-          {!isAdminMode && (
-            <p className="text-center text-[#64748b] text-sm mt-6">
-              Enter your first name to access the calendar
-            </p>
-          )}
         </div>
       </div>
     </div>
