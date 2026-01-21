@@ -174,7 +174,7 @@ async def send_email_async(to: str, subject: str, html: str):
         logging.error(f"Failed to send email: {e}")
 
 async def notify_admin_new_request(request: dict):
-    admin_url = "https://pto-calendar-1.preview.emergentagent.com/admin"
+    admin_url = f"{os.environ.get('APP_URL', 'https://pto-calendar-1.preview.emergentagent.com')}/admin"
     subject = f"🗓️ New PTO Request from {request['employee_name']}"
     html = f"""
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
