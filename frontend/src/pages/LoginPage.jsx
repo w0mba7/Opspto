@@ -4,8 +4,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Lock, User, ArrowRight, Gamepad2 } from "lucide-react";
+import { Lock, User, ArrowRight, Gamepad2, Volume2, VolumeX } from "lucide-react";
 import { API } from "@/App";
+import { retroSound } from "@/utils/retroSound";
 
 export default function LoginPage({ onLogin, onAdminLogin }) {
   const [firstName, setFirstName] = useState("");
