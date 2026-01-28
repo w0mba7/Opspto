@@ -167,7 +167,7 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
           <div className="text-center mb-8">
             <div className="text-7xl mb-6">🥊</div>
             <h1 className="retro-title text-2xl md:text-3xl mb-3">IDENTITY OPS</h1>
-            <h2 className="retro-subtitle text-base md:text-lg mb-6">PTO CHAMPIONSHIP</h2>
+            <h2 className="retro-subtitle text-base md:text-lg mb-6">PUNCH OUT! (VACATION)</h2>
             <p className="retro-blink text-[10px]">
               {isAdminMode ? "- ENTER PIN -" : "- ENTER YOUR NAME -"}
             </p>
