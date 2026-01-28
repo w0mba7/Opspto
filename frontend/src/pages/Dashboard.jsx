@@ -307,11 +307,7 @@ export default function Dashboard({ user, onLogout }) {
               )}
               {/* Retro mode toggle */}
               <button
-                onClick={() => {
-                  const newMode = !retroMode;
-                  setRetroMode(newMode);
-                  localStorage.setItem('retroMode', newMode);
-                }}
+                onClick={handleRetroModeToggle}
                 className={`text-xs px-3 py-1.5 rounded ${retroMode ? 'retro-link border border-gray-700 hover:border-[#00FFCC]' : 'text-gray-500 hover:text-[#38bdf8]'}`}
               >
                 {retroMode ? 'CLASSIC' : '🎮 Retro'}
