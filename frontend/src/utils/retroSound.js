@@ -222,6 +222,7 @@ class RetroSoundFX {
       this.bgAudio = null;
     }
     this.bgMusicPlaying = false;
+    this.currentTrack = null;
   }
 
   toggle() {
