@@ -174,26 +174,28 @@ class RetroSoundFX {
     osc.stop(now + 0.5);
   }
 
-  // Play MP3 background music (no loop)
-  startBgMusic() {
+  // Play MP3 background music
+  startBgMusic(track = 'intro', loop = false) {
     if (!this.enabled || this.bgMusicPlaying) return;
     
     try {
-      // Use HTML5 Audio for MP3 playback
-      this.bgAudio = new Audio('/intro.mp3');
+      const src = track === 'fight' ? '/fight.mp3' : '/intro.mp3';
+      this.bgAudio = new Audio(src);
       this.bgAudio.volume = this.masterVolume;
-      this.bgAudio.loop = false;
+      this.bgAudio.loop = loop;
       
       this.bgAudio.play().then(() => {
         this.bgMusicPlaying = true;
-        console.log('Background music started');
+        console.log('Background music started:', track, 'loop:', loop);
       }).catch(err => {
         console.error('Failed to play music:', err);
       });
       
-      // Mark as not playing when ended
+      // Mark as not playing when ended (if not looping)
       this.bgAudio.onended = () => {
-        this.bgMusicPlaying = false;
+        if (!loop) {
+          this.bgMusicPlaying = false;
+        }
       };
       
     } catch (error) {
