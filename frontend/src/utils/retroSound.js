@@ -1,14 +1,18 @@
 // Retro 8-bit Sound Effects Generator
 // Creates authentic NES-style sounds using Web Audio API
 
+import * as Tone from 'tone';
+import { Midi } from '@tonejs/midi';
+
 class RetroSoundFX {
   constructor() {
     this.audioContext = null;
     this.enabled = true;
     this.initialized = false;
     this.bgMusicPlaying = false;
-    this.bgMusicNodes = [];
     this.masterVolume = 0.5; // 50% volume
+    this.midiSynths = [];
+    this.midiParts = [];
   }
 
   init() {
@@ -30,16 +34,13 @@ class RetroSoundFX {
     return this.audioContext;
   }
 
-  unlock() {
-    const ctx = this.init();
-    if (ctx && ctx.state === 'suspended') {
-      ctx.resume().then(() => {
-        console.log('RetroSound: Audio unlocked');
-      });
-    }
+  async unlock() {
+    this.init();
+    await Tone.start();
+    console.log('RetroSound: Tone.js started');
   }
 
-  // NES-style "Start" sound - like pressing START on title screen
+  // NES-style "Start" sound
   playStart() {
     if (!this.enabled) return;
     const ctx = this.init();
@@ -177,110 +178,79 @@ class RetroSoundFX {
     osc.stop(now + 0.5);
   }
 
-  // Background music - Punch-Out!! training style loop
-  startBgMusic() {
+  // Play MIDI file as background music (no loop)
+  async startBgMusic() {
     if (!this.enabled || this.bgMusicPlaying) return;
-    const ctx = this.init();
-    if (!ctx) return;
     
-    this.bgMusicPlaying = true;
-    
-    // Punch-Out!! inspired training theme pattern
-    // Upbeat, motivational 8-bit melody
-    const bpm = 140;
-    const beatDuration = 60 / bpm;
-    
-    const playLoop = () => {
-      if (!this.bgMusicPlaying || !this.enabled) return;
+    try {
+      await Tone.start();
       
-      const now = ctx.currentTime;
+      // Fetch and parse MIDI file
+      const midiUrl = 'https://customer-assets.emergentagent.com/job_pto-calendar-1/artifacts/4l6d6sap_introduction.mid';
+      const midi = await Midi.fromUrl(midiUrl);
       
-      // Bass line (pulse channel style)
-      const bassPattern = [
-        { note: 110, duration: 0.5 },  // A2
-        { note: 110, duration: 0.5 },
-        { note: 130.81, duration: 0.5 }, // C3
-        { note: 130.81, duration: 0.5 },
-        { note: 146.83, duration: 0.5 }, // D3
-        { note: 146.83, duration: 0.5 },
-        { note: 130.81, duration: 0.5 }, // C3
-        { note: 123.47, duration: 0.5 }, // B2
-      ];
+      console.log('MIDI loaded:', midi.name, 'Tracks:', midi.tracks.length);
       
-      // Melody line (lead)
-      const melodyPattern = [
-        { note: 440, duration: 0.25 },    // A4
-        { note: 523.25, duration: 0.25 }, // C5
-        { note: 587.33, duration: 0.5 },  // D5
-        { note: 659.25, duration: 0.25 }, // E5
-        { note: 587.33, duration: 0.25 }, // D5
-        { note: 523.25, duration: 0.5 },  // C5
-        { note: 440, duration: 0.25 },    // A4
-        { note: 392, duration: 0.25 },    // G4
-        { note: 440, duration: 0.5 },     // A4
-        { note: 523.25, duration: 0.25 }, // C5
-        { note: 587.33, duration: 0.25 }, // D5
-        { note: 659.25, duration: 0.5 },  // E5
-        { note: 698.46, duration: 0.25 }, // F5
-        { note: 659.25, duration: 0.25 }, // E5
-        { note: 587.33, duration: 0.5 },  // D5
-      ];
+      this.bgMusicPlaying = true;
       
-      let bassTime = now;
-      bassPattern.forEach(note => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(note.note, bassTime);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        gain.gain.setValueAtTime(0.08 * this.masterVolume, bassTime);
-        gain.gain.setValueAtTime(0.08 * this.masterVolume, bassTime + note.duration * beatDuration - 0.02);
-        gain.gain.linearRampToValueAtTime(0, bassTime + note.duration * beatDuration);
-        osc.start(bassTime);
-        osc.stop(bassTime + note.duration * beatDuration);
-        this.bgMusicNodes.push({ osc, gain });
-        bassTime += note.duration * beatDuration;
+      // Create NES-style square wave synths for each track
+      midi.tracks.forEach((track, index) => {
+        if (track.notes.length === 0) return;
+        
+        // Use square wave for authentic NES sound
+        const synth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: 'square' },
+          envelope: {
+            attack: 0.01,
+            decay: 0.1,
+            sustain: 0.3,
+            release: 0.1
+          }
+        }).toDestination();
+        
+        synth.volume.value = -12 + (this.masterVolume * 6); // Adjust volume
+        
+        this.midiSynths.push(synth);
+        
+        // Schedule notes
+        const part = new Tone.Part((time, note) => {
+          synth.triggerAttackRelease(note.name, note.duration, time, note.velocity);
+        }, track.notes.map(note => ({
+          time: note.time,
+          name: note.name,
+          duration: note.duration,
+          velocity: note.velocity
+        }))).start(0);
+        
+        this.midiParts.push(part);
       });
       
-      let melodyTime = now;
-      melodyPattern.forEach(note => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(note.note, melodyTime);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        gain.gain.setValueAtTime(0.06 * this.masterVolume, melodyTime);
-        gain.gain.setValueAtTime(0.06 * this.masterVolume, melodyTime + note.duration * beatDuration - 0.02);
-        gain.gain.linearRampToValueAtTime(0, melodyTime + note.duration * beatDuration);
-        osc.start(melodyTime);
-        osc.stop(melodyTime + note.duration * beatDuration);
-        this.bgMusicNodes.push({ osc, gain });
-        melodyTime += note.duration * beatDuration;
-      });
+      // Start playback
+      Tone.Transport.start();
       
-      // Schedule next loop
-      const loopDuration = bassPattern.reduce((sum, n) => sum + n.duration, 0) * beatDuration;
-      this.bgMusicTimeout = setTimeout(() => playLoop(), loopDuration * 1000 - 50);
-    };
-    
-    playLoop();
+    } catch (error) {
+      console.error('Failed to load MIDI:', error);
+      this.bgMusicPlaying = false;
+    }
   }
 
   stopBgMusic() {
     this.bgMusicPlaying = false;
-    if (this.bgMusicTimeout) {
-      clearTimeout(this.bgMusicTimeout);
-    }
-    // Stop any playing nodes
-    this.bgMusicNodes.forEach(node => {
-      try {
-        node.gain.gain.setValueAtTime(0, this.audioContext.currentTime);
-        node.osc.stop();
-      } catch (e) {}
+    
+    // Stop transport
+    Tone.Transport.stop();
+    Tone.Transport.position = 0;
+    
+    // Dispose synths and parts
+    this.midiSynths.forEach(synth => {
+      try { synth.dispose(); } catch (e) {}
     });
-    this.bgMusicNodes = [];
+    this.midiParts.forEach(part => {
+      try { part.dispose(); } catch (e) {}
+    });
+    
+    this.midiSynths = [];
+    this.midiParts = [];
   }
 
   toggle() {
