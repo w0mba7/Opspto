@@ -74,21 +74,20 @@ export default function Dashboard({ user, onLogout }) {
     return localStorage.getItem('retroMode') === 'true';
   });
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [musicInitialized, setMusicInitialized] = useState(false);
 
-  // Start fight music when in retro mode (only once)
+  // Start fight music on component mount if in retro mode (user already interacted via login)
   useEffect(() => {
-    if (retroMode && soundEnabled && !musicInitialized) {
-      retroSound.startBgMusic('fight', true);
-      setMusicInitialized(true);
-    } else if (!retroMode || !soundEnabled) {
-      retroSound.stopBgMusic();
-      setMusicInitialized(false);
+    if (retroMode && soundEnabled) {
+      // Small delay to ensure component is mounted
+      const timer = setTimeout(() => {
+        retroSound.startBgMusic('fight', true);
+      }, 100);
+      return () => clearTimeout(timer);
     }
     return () => {
       retroSound.stopBgMusic();
     };
-  }, [retroMode, soundEnabled, musicInitialized]);
+  }, []); // Only run once on mount
 
   // Handle sound toggle
   const handleSoundToggle = () => {
@@ -97,10 +96,20 @@ export default function Dashboard({ user, onLogout }) {
     retroSound.enabled = newSoundEnabled;
     if (!newSoundEnabled) {
       retroSound.stopBgMusic();
-      setMusicInitialized(false);
     } else if (retroMode) {
       retroSound.startBgMusic('fight', true);
-      setMusicInitialized(true);
+    }
+  };
+
+  // Handle retro mode toggle
+  const handleRetroModeToggle = () => {
+    const newMode = !retroMode;
+    setRetroMode(newMode);
+    localStorage.setItem('retroMode', newMode.toString());
+    if (newMode && soundEnabled) {
+      retroSound.startBgMusic('fight', true);
+    } else {
+      retroSound.stopBgMusic();
     }
   };
 
