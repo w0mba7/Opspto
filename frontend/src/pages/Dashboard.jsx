@@ -74,25 +74,35 @@ export default function Dashboard({ user, onLogout }) {
     return localStorage.getItem('retroMode') === 'true';
   });
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [musicInitialized, setMusicInitialized] = useState(false);
 
-  // Start fight music when in retro mode
+  // Start fight music when in retro mode (only once)
   useEffect(() => {
-    if (retroMode && soundEnabled) {
-      retroSound.startBgMusic('fight', true); // Loop fight music
+    if (retroMode && soundEnabled && !musicInitialized) {
+      retroSound.startBgMusic('fight', true);
+      setMusicInitialized(true);
+    } else if (!retroMode || !soundEnabled) {
+      retroSound.stopBgMusic();
+      setMusicInitialized(false);
     }
     return () => {
       retroSound.stopBgMusic();
     };
-  }, [retroMode, soundEnabled]);
+  }, [retroMode, soundEnabled, musicInitialized]);
 
-  useEffect(() => {
-    retroSound.enabled = soundEnabled;
-    if (!soundEnabled) {
+  // Handle sound toggle
+  const handleSoundToggle = () => {
+    const newSoundEnabled = !soundEnabled;
+    setSoundEnabled(newSoundEnabled);
+    retroSound.enabled = newSoundEnabled;
+    if (!newSoundEnabled) {
       retroSound.stopBgMusic();
+      setMusicInitialized(false);
     } else if (retroMode) {
       retroSound.startBgMusic('fight', true);
+      setMusicInitialized(true);
     }
-  }, [soundEnabled, retroMode]);
+  };
 
   const fetchData = useCallback(async () => {
     try {
