@@ -256,11 +256,11 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
       <div className="login-overlay min-h-screen flex items-center justify-center p-6">
         <div className="w-full max-w-md animate-fadeIn">
           
-          {/* Retro Toggle - subtle retro style */}
+          {/* Retro Toggle - subtle with orange accent */}
           <div className="absolute top-4 right-4">
             <button
               onClick={handleRetroModeOn}
-              className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 text-[#64748b] hover:text-[#FF6600] border border-[#1e293b] hover:border-[#FF6600] rounded transition-all"
+              className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 text-[#FF6600] hover:text-[#FF8833] border border-[#1e293b] hover:border-[#FF6600] rounded transition-all"
               title="Enable Retro Mode"
             >
               <Gamepad2 className="w-3.5 h-3.5" />
