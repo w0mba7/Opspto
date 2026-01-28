@@ -140,7 +140,10 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
   // Retro Mode Layout
   if (retroMode) {
     return (
-      <div className={`retro-mode retro-bg min-h-screen flex items-center justify-center p-6 ${showGlove ? 'punch-impact' : ''}`}>
+      <div 
+        className={`retro-mode retro-bg min-h-screen flex items-center justify-center p-6 ${showGlove ? 'punch-impact' : ''}`}
+        onClick={handleStartMusic}
+      >
         <div className="w-full max-w-lg animate-fadeIn relative z-20">
           
           {/* Boxing Glove Punch Animation - Punch-Out!! Style */}
