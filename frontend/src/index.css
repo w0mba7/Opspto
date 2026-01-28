@@ -160,3 +160,125 @@
         display: contents !important;
     }
 }
+
+/* ===== RETRO MODE STYLES ===== */
+.retro-mode {
+  font-family: 'Press Start 2P', cursive !important;
+}
+
+.retro-mode * {
+  font-family: 'Press Start 2P', cursive !important;
+}
+
+.retro-bg {
+  background: #000 !important;
+  position: relative;
+}
+
+.retro-bg::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.15),
+    rgba(0, 0, 0, 0.15) 1px,
+    transparent 1px,
+    transparent 2px
+  );
+  pointer-events: none;
+  z-index: 10;
+}
+
+.retro-title {
+  color: #ff6b35 !important;
+  text-shadow: 
+    3px 3px 0 #8b0000,
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000;
+  animation: retro-pulse 1.5s ease-in-out infinite;
+}
+
+.retro-subtitle {
+  color: #00ff00 !important;
+  text-shadow: 2px 2px 0 #006400;
+}
+
+@keyframes retro-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.8; }
+}
+
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+.retro-blink {
+  animation: blink 1s step-end infinite;
+}
+
+.retro-glove {
+  animation: glove-punch 0.5s ease-out;
+}
+
+@keyframes glove-punch {
+  0% { transform: translateX(-100px) scale(0.5); opacity: 0; }
+  50% { transform: translateX(10px) scale(1.2); }
+  100% { transform: translateX(0) scale(1); opacity: 1; }
+}
+
+.retro-card {
+  background: #1a1a2e !important;
+  border: 4px solid #ff6b35 !important;
+  box-shadow: 
+    8px 8px 0 #8b0000,
+    inset 0 0 20px rgba(255, 107, 53, 0.1) !important;
+}
+
+.retro-input {
+  background: #000 !important;
+  border: 3px solid #00ff00 !important;
+  color: #00ff00 !important;
+  font-size: 10px !important;
+}
+
+.retro-input::placeholder {
+  color: #006400 !important;
+}
+
+.retro-btn {
+  background: linear-gradient(180deg, #ff6b35 0%, #8b0000 100%) !important;
+  border: 3px solid #ffcc00 !important;
+  color: #fff !important;
+  text-shadow: 2px 2px 0 #000;
+  box-shadow: 4px 4px 0 #000;
+  transition: all 0.1s;
+}
+
+.retro-btn:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #000;
+}
+
+.retro-btn:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 #000;
+}
+
+.retro-health-bar {
+  background: #333;
+  border: 2px solid #fff;
+  height: 20px;
+  position: relative;
+}
+
+.retro-health-fill {
+  height: 100%;
+  background: linear-gradient(180deg, #00ff00 0%, #006400 100%);
+  transition: width 0.3s;
+}
