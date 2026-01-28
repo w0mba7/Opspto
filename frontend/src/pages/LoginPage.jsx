@@ -18,16 +18,14 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
   });
   const [showGlove, setShowGlove] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [musicStarted, setMusicStarted] = useState(false);
 
   useEffect(() => {
     localStorage.setItem('retroMode', retroMode);
-    // Start/stop background music based on retro mode
-    if (retroMode && soundEnabled) {
-      retroSound.unlock().then(() => {
-        retroSound.startBgMusic();
-      });
-    } else {
+    // Music will be started on first user click
+    if (!retroMode) {
       retroSound.stopBgMusic();
+      setMusicStarted(false);
     }
     return () => {
       retroSound.stopBgMusic();
@@ -38,12 +36,17 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
     retroSound.enabled = soundEnabled;
     if (!soundEnabled) {
       retroSound.stopBgMusic();
-    } else if (retroMode) {
-      retroSound.unlock().then(() => {
-        retroSound.startBgMusic();
-      });
     }
-  }, [soundEnabled, retroMode]);
+  }, [soundEnabled]);
+
+  // Start music on first click in retro mode
+  const handleStartMusic = async () => {
+    if (retroMode && soundEnabled && !musicStarted) {
+      await retroSound.unlock();
+      await retroSound.startBgMusic();
+      setMusicStarted(true);
+    }
+  };
 
   const handleEmployeeLogin = async (e) => {
     e.preventDefault();
