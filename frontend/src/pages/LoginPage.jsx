@@ -152,16 +152,16 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
           <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
             <button
               onClick={handleSoundToggle}
-              className="retro-link text-[8px] border border-gray-700 px-2 py-2 rounded hover:border-[#00FFCC]"
+              className="text-[#64748b] hover:text-white border border-[#1e293b] hover:border-[#38bdf8] p-2 rounded transition-colors"
               title={soundEnabled ? "Mute sounds" : "Enable sounds"}
             >
               {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </button>
             <button
               onClick={() => setRetroMode(false)}
-              className="retro-link text-[8px] border border-gray-700 px-3 py-2 rounded hover:border-[#00FFCC]"
+              className="flex items-center gap-2 text-xs px-3 py-2 text-[#64748b] hover:text-white border border-[#1e293b] hover:border-[#38bdf8] rounded transition-colors font-['Inter']"
             >
-              CLASSIC MODE
+              Classic Mode
             </button>
           </div>
 
