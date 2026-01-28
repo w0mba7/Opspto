@@ -79,6 +79,7 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
 
     setLoading(true);
     if (retroMode) {
+      retroSound.playStart();
       setShowGlove(true);
     }
 
@@ -89,6 +90,7 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
       
       if (retroMode) {
         setTimeout(() => {
+          retroSound.playVictory();
           toast.success("CHAMPION ACCESS!");
           onAdminLogin();
         }, 600);
@@ -98,6 +100,9 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
       }
     } catch (error) {
       setShowGlove(false);
+      if (retroMode) {
+        retroSound.playError();
+      }
       toast.error(retroMode ? "TKO! WRONG PIN!" : "Invalid PIN");
     } finally {
       setLoading(false);
