@@ -169,7 +169,7 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
             <h1 className="retro-title text-2xl md:text-3xl mb-3">IDENTITY OPS</h1>
             <h2 className="retro-subtitle text-base md:text-lg mb-6">PTO CHAMPIONSHIP</h2>
             <p className="retro-blink text-[10px]">
-              {!musicStarted ? "- CLICK ANYWHERE TO START -" : (isAdminMode ? "- ENTER PIN -" : "- ENTER YOUR NAME -")}
+              {isAdminMode ? "- ENTER PIN -" : "- ENTER YOUR NAME -"}
             </p>
           </div>
 
