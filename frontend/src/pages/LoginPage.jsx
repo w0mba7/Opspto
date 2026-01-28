@@ -23,8 +23,9 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
     localStorage.setItem('retroMode', retroMode);
     // Start/stop background music based on retro mode
     if (retroMode && soundEnabled) {
-      retroSound.unlock();
-      retroSound.startBgMusic();
+      retroSound.unlock().then(() => {
+        retroSound.startBgMusic();
+      });
     } else {
       retroSound.stopBgMusic();
     }
@@ -38,7 +39,9 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
     if (!soundEnabled) {
       retroSound.stopBgMusic();
     } else if (retroMode) {
-      retroSound.startBgMusic();
+      retroSound.unlock().then(() => {
+        retroSound.startBgMusic();
+      });
     }
   }, [soundEnabled, retroMode]);
 
