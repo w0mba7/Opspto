@@ -6,13 +6,15 @@ class RetroSoundFX {
     this.audioContext = null;
     this.enabled = true;
     this.initialized = false;
+    this.bgMusicPlaying = false;
+    this.bgMusicNodes = [];
+    this.masterVolume = 0.5; // 50% volume
   }
 
   init() {
     if (!this.audioContext) {
       try {
         this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        // Resume audio context if suspended (browser autoplay policy)
         if (this.audioContext.state === 'suspended') {
           this.audioContext.resume();
         }
@@ -28,7 +30,6 @@ class RetroSoundFX {
     return this.audioContext;
   }
 
-  // Call this on first user interaction to unlock audio
   unlock() {
     const ctx = this.init();
     if (ctx && ctx.state === 'suspended') {
@@ -42,8 +43,8 @@ class RetroSoundFX {
   playStart() {
     if (!this.enabled) return;
     const ctx = this.init();
+    if (!ctx) return;
     
-    // Create oscillators for the classic "bwoop" start sound
     const osc1 = ctx.createOscillator();
     const osc2 = ctx.createOscillator();
     const gainNode = ctx.createGain();
@@ -57,7 +58,6 @@ class RetroSoundFX {
     
     const now = ctx.currentTime;
     
-    // Sweep up sound
     osc1.frequency.setValueAtTime(200, now);
     osc1.frequency.linearRampToValueAtTime(600, now + 0.1);
     osc1.frequency.linearRampToValueAtTime(800, now + 0.15);
@@ -66,8 +66,8 @@ class RetroSoundFX {
     osc2.frequency.linearRampToValueAtTime(700, now + 0.1);
     osc2.frequency.linearRampToValueAtTime(900, now + 0.15);
     
-    gainNode.gain.setValueAtTime(0.3, now);
-    gainNode.gain.linearRampToValueAtTime(0.4, now + 0.1);
+    gainNode.gain.setValueAtTime(0.15 * this.masterVolume, now);
+    gainNode.gain.linearRampToValueAtTime(0.2 * this.masterVolume, now + 0.1);
     gainNode.gain.linearRampToValueAtTime(0, now + 0.2);
     
     osc1.start(now);
@@ -80,8 +80,8 @@ class RetroSoundFX {
   playPunch() {
     if (!this.enabled) return;
     const ctx = this.init();
+    if (!ctx) return;
     
-    // White noise burst for impact
     const bufferSize = ctx.sampleRate * 0.1;
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -93,7 +93,6 @@ class RetroSoundFX {
     const noise = ctx.createBufferSource();
     noise.buffer = buffer;
     
-    // Low frequency thump
     const osc = ctx.createOscillator();
     osc.type = 'square';
     
@@ -107,14 +106,12 @@ class RetroSoundFX {
     
     const now = ctx.currentTime;
     
-    // Noise envelope
-    noiseGain.gain.setValueAtTime(0.3, now);
+    noiseGain.gain.setValueAtTime(0.15 * this.masterVolume, now);
     noiseGain.gain.linearRampToValueAtTime(0, now + 0.08);
     
-    // Thump
     osc.frequency.setValueAtTime(150, now);
     osc.frequency.linearRampToValueAtTime(50, now + 0.1);
-    oscGain.gain.setValueAtTime(0.4, now);
+    oscGain.gain.setValueAtTime(0.2 * this.masterVolume, now);
     oscGain.gain.linearRampToValueAtTime(0, now + 0.15);
     
     noise.start(now);
@@ -123,61 +120,18 @@ class RetroSoundFX {
     osc.stop(now + 0.15);
   }
 
-  // "FIGHT!" announcement sound
-  playFight() {
-    if (!this.enabled) return;
-    const ctx = this.init();
-    
-    // Dramatic chord
-    const frequencies = [523.25, 659.25, 783.99]; // C5, E5, G5 major chord
-    const now = ctx.currentTime;
-    
-    frequencies.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(freq, now);
-      
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      
-      gain.gain.setValueAtTime(0, now);
-      gain.gain.linearRampToValueAtTime(0.2, now + 0.05);
-      gain.gain.setValueAtTime(0.2, now + 0.3);
-      gain.gain.linearRampToValueAtTime(0, now + 0.5);
-      
-      osc.start(now);
-      osc.stop(now + 0.5);
-    });
-    
-    // Add a rising sweep
-    const sweep = ctx.createOscillator();
-    const sweepGain = ctx.createGain();
-    sweep.type = 'sawtooth';
-    sweep.connect(sweepGain);
-    sweepGain.connect(ctx.destination);
-    
-    sweep.frequency.setValueAtTime(200, now);
-    sweep.frequency.linearRampToValueAtTime(1200, now + 0.2);
-    sweepGain.gain.setValueAtTime(0.15, now);
-    sweepGain.gain.linearRampToValueAtTime(0, now + 0.25);
-    
-    sweep.start(now);
-    sweep.stop(now + 0.25);
-  }
-
   // Victory fanfare
   playVictory() {
     if (!this.enabled) return;
     const ctx = this.init();
+    if (!ctx) return;
     const now = ctx.currentTime;
     
     const notes = [
-      { freq: 523.25, start: 0, duration: 0.15 },     // C5
-      { freq: 659.25, start: 0.15, duration: 0.15 },  // E5
-      { freq: 783.99, start: 0.3, duration: 0.15 },   // G5
-      { freq: 1046.50, start: 0.45, duration: 0.3 },  // C6
+      { freq: 523.25, start: 0, duration: 0.15 },
+      { freq: 659.25, start: 0.15, duration: 0.15 },
+      { freq: 783.99, start: 0.3, duration: 0.15 },
+      { freq: 1046.50, start: 0.45, duration: 0.3 },
     ];
     
     notes.forEach(note => {
@@ -190,7 +144,7 @@ class RetroSoundFX {
       osc.connect(gain);
       gain.connect(ctx.destination);
       
-      gain.gain.setValueAtTime(0.25, now + note.start);
+      gain.gain.setValueAtTime(0.12 * this.masterVolume, now + note.start);
       gain.gain.linearRampToValueAtTime(0, now + note.start + note.duration);
       
       osc.start(now + note.start);
@@ -202,6 +156,7 @@ class RetroSoundFX {
   playError() {
     if (!this.enabled) return;
     const ctx = this.init();
+    if (!ctx) return;
     const now = ctx.currentTime;
     
     const osc = ctx.createOscillator();
@@ -211,60 +166,132 @@ class RetroSoundFX {
     osc.connect(gain);
     gain.connect(ctx.destination);
     
-    // Descending sad sound
     osc.frequency.setValueAtTime(400, now);
     osc.frequency.linearRampToValueAtTime(200, now + 0.2);
     osc.frequency.linearRampToValueAtTime(100, now + 0.4);
     
-    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.setValueAtTime(0.12 * this.masterVolume, now);
     gain.gain.linearRampToValueAtTime(0, now + 0.5);
     
     osc.start(now);
     osc.stop(now + 0.5);
   }
 
-  // Bell ring (round start)
-  playBell() {
-    if (!this.enabled) return;
+  // Background music - Punch-Out!! training style loop
+  startBgMusic() {
+    if (!this.enabled || this.bgMusicPlaying) return;
     const ctx = this.init();
-    const now = ctx.currentTime;
+    if (!ctx) return;
     
-    // High frequency bell
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    this.bgMusicPlaying = true;
     
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(1200, now);
+    // Punch-Out!! inspired training theme pattern
+    // Upbeat, motivational 8-bit melody
+    const bpm = 140;
+    const beatDuration = 60 / bpm;
     
-    osc.connect(gain);
-    gain.connect(ctx.destination);
+    const playLoop = () => {
+      if (!this.bgMusicPlaying || !this.enabled) return;
+      
+      const now = ctx.currentTime;
+      
+      // Bass line (pulse channel style)
+      const bassPattern = [
+        { note: 110, duration: 0.5 },  // A2
+        { note: 110, duration: 0.5 },
+        { note: 130.81, duration: 0.5 }, // C3
+        { note: 130.81, duration: 0.5 },
+        { note: 146.83, duration: 0.5 }, // D3
+        { note: 146.83, duration: 0.5 },
+        { note: 130.81, duration: 0.5 }, // C3
+        { note: 123.47, duration: 0.5 }, // B2
+      ];
+      
+      // Melody line (lead)
+      const melodyPattern = [
+        { note: 440, duration: 0.25 },    // A4
+        { note: 523.25, duration: 0.25 }, // C5
+        { note: 587.33, duration: 0.5 },  // D5
+        { note: 659.25, duration: 0.25 }, // E5
+        { note: 587.33, duration: 0.25 }, // D5
+        { note: 523.25, duration: 0.5 },  // C5
+        { note: 440, duration: 0.25 },    // A4
+        { note: 392, duration: 0.25 },    // G4
+        { note: 440, duration: 0.5 },     // A4
+        { note: 523.25, duration: 0.25 }, // C5
+        { note: 587.33, duration: 0.25 }, // D5
+        { note: 659.25, duration: 0.5 },  // E5
+        { note: 698.46, duration: 0.25 }, // F5
+        { note: 659.25, duration: 0.25 }, // E5
+        { note: 587.33, duration: 0.5 },  // D5
+      ];
+      
+      let bassTime = now;
+      bassPattern.forEach(note => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(note.note, bassTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        gain.gain.setValueAtTime(0.08 * this.masterVolume, bassTime);
+        gain.gain.setValueAtTime(0.08 * this.masterVolume, bassTime + note.duration * beatDuration - 0.02);
+        gain.gain.linearRampToValueAtTime(0, bassTime + note.duration * beatDuration);
+        osc.start(bassTime);
+        osc.stop(bassTime + note.duration * beatDuration);
+        this.bgMusicNodes.push({ osc, gain });
+        bassTime += note.duration * beatDuration;
+      });
+      
+      let melodyTime = now;
+      melodyPattern.forEach(note => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(note.note, melodyTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        gain.gain.setValueAtTime(0.06 * this.masterVolume, melodyTime);
+        gain.gain.setValueAtTime(0.06 * this.masterVolume, melodyTime + note.duration * beatDuration - 0.02);
+        gain.gain.linearRampToValueAtTime(0, melodyTime + note.duration * beatDuration);
+        osc.start(melodyTime);
+        osc.stop(melodyTime + note.duration * beatDuration);
+        this.bgMusicNodes.push({ osc, gain });
+        melodyTime += note.duration * beatDuration;
+      });
+      
+      // Schedule next loop
+      const loopDuration = bassPattern.reduce((sum, n) => sum + n.duration, 0) * beatDuration;
+      this.bgMusicTimeout = setTimeout(() => playLoop(), loopDuration * 1000 - 50);
+    };
     
-    gain.gain.setValueAtTime(0.3, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
-    
-    osc.start(now);
-    osc.stop(now + 0.8);
-    
-    // Second hit
-    setTimeout(() => {
-      const osc2 = ctx.createOscillator();
-      const gain2 = ctx.createGain();
-      osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(1200, ctx.currentTime);
-      osc2.connect(gain2);
-      gain2.connect(ctx.destination);
-      gain2.gain.setValueAtTime(0.3, ctx.currentTime);
-      gain2.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.8);
-      osc2.start(ctx.currentTime);
-      osc2.stop(ctx.currentTime + 0.8);
-    }, 200);
+    playLoop();
+  }
+
+  stopBgMusic() {
+    this.bgMusicPlaying = false;
+    if (this.bgMusicTimeout) {
+      clearTimeout(this.bgMusicTimeout);
+    }
+    // Stop any playing nodes
+    this.bgMusicNodes.forEach(node => {
+      try {
+        node.gain.gain.setValueAtTime(0, this.audioContext.currentTime);
+        node.osc.stop();
+      } catch (e) {}
+    });
+    this.bgMusicNodes = [];
   }
 
   toggle() {
     this.enabled = !this.enabled;
+    if (!this.enabled) {
+      this.stopBgMusic();
+    }
     return this.enabled;
   }
 }
 
 // Export singleton instance
 export const retroSound = new RetroSoundFX();
+
