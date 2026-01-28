@@ -433,36 +433,36 @@ export default function Dashboard({ user, onLogout }) {
         )}
 
         {/* Calendar Section - Larger */}
-        <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="calendar-card">
-          <div className="border-b border-[#1e293b] px-4 py-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
+        <Card className={`${retroMode ? 'retro-card' : 'bg-[#0f172a] border-[#1e293b]'}`} data-testid="calendar-card">
+          <div className={`${retroMode ? 'border-b-2 border-[#00FFCC]' : 'border-b border-[#1e293b]'} px-4 py-3`}>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="flex items-center justify-center sm:justify-start gap-3">
                 <Button
                   data-testid="prev-month-btn"
                   variant="ghost"
                   size="icon"
                   onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
-                  className="text-[#94a3b8] hover:text-white hover:bg-[#1e293b] h-8 w-8"
+                  className={`${retroMode ? 'retro-btn h-8 w-8 text-[10px]' : 'text-[#94a3b8] hover:text-white hover:bg-[#1e293b]'} h-8 w-8`}
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </Button>
-                <h2 className="text-lg font-semibold text-white font-['Outfit'] min-w-[160px] text-center">
-                  {format(currentMonth, "MMMM yyyy")}
+                <h2 className={`${retroMode ? 'text-[#00FFCC] text-sm' : 'text-lg text-white font-[\'Outfit\']'} font-semibold min-w-[140px] sm:min-w-[160px] text-center`}>
+                  {retroMode ? format(currentMonth, "MMM yyyy").toUpperCase() : format(currentMonth, "MMMM yyyy")}
                 </h2>
                 <Button
                   data-testid="next-month-btn"
                   variant="ghost"
                   size="icon"
                   onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
-                  className="text-[#94a3b8] hover:text-white hover:bg-[#1e293b] h-8 w-8"
+                  className={`${retroMode ? 'retro-btn h-8 w-8 text-[10px]' : 'text-[#94a3b8] hover:text-white hover:bg-[#1e293b]'} h-8 w-8`}
                 >
                   <ChevronRight className="w-4 h-4" />
                 </Button>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center justify-center sm:justify-end gap-2 flex-wrap">
                 {selectedDates.length > 0 && (
                   <>
-                    <span className="text-sm text-[#94a3b8]">
+                    <span className={`text-sm ${retroMode ? 'text-[#FFCC00]' : 'text-[#94a3b8]'}`}>
                       {selectedDates.length} day{selectedDates.length > 1 ? "s" : ""}
                     </span>
                     <Button
@@ -470,10 +470,10 @@ export default function Dashboard({ user, onLogout }) {
                       variant="outline"
                       size="sm"
                       onClick={() => setSelectedDates([])}
-                      className="border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b] h-8"
+                      className={`${retroMode ? 'retro-link border-gray-700 text-[10px] h-8' : 'border-[#1e293b] text-[#94a3b8] hover:bg-[#1e293b]'} h-8`}
                     >
                       <X className="w-3 h-3 mr-1" />
-                      Clear
+                      {retroMode ? 'CLR' : 'Clear'}
                     </Button>
                   </>
                 )}
@@ -482,9 +482,9 @@ export default function Dashboard({ user, onLogout }) {
                   onClick={() => setShowRequestModal(true)}
                   disabled={selectedDates.length === 0}
                   size="sm"
-                  className="bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#020617] font-semibold btn-glow h-8"
+                  className={`${retroMode ? 'retro-btn text-[10px] h-8 px-3' : 'bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#020617] font-semibold btn-glow'} h-8`}
                 >
-                  Request Time Off
+                  {retroMode ? 'REQUEST' : 'Request Time Off'}
                 </Button>
               </div>
             </div>
