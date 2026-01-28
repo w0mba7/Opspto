@@ -32,10 +32,13 @@ import {
   AlertTriangle,
   Thermometer,
   Trash2,
-  Flower2
+  Flower2,
+  Volume2,
+  VolumeX
 } from "lucide-react";
 import { API } from "@/App";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths, subMonths, isToday, startOfWeek, endOfWeek } from "date-fns";
+import { retroSound } from "@/utils/retroSound";
 
 // Helper to parse date string without timezone shift
 const parseDate = (dateStr) => {
