@@ -243,34 +243,71 @@ export default function Dashboard({ user, onLogout }) {
   };
 
   const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const retroWeekDays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+
+  // Handle logout with music stop
+  const handleLogout = () => {
+    retroSound.stopBgMusic();
+    onLogout();
+  };
 
   return (
-    <div className="min-h-screen bg-[#020617]" data-testid="dashboard">
+    <div className={`min-h-screen ${retroMode ? 'retro-mode retro-bg' : 'bg-[#020617]'}`} data-testid="dashboard">
       {/* Header */}
-      <header className="bg-[#0f172a] border-b border-[#1e293b] sticky top-0 z-50">
+      <header className={`${retroMode ? 'bg-[#000020] border-b-4 border-[#00FFCC]' : 'bg-[#0f172a] border-b border-[#1e293b]'} sticky top-0 z-50`}>
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14">
             <div className="flex items-center gap-3">
-              <img 
-                src="https://customer-assets.emergentagent.com/job_pto-calendar-1/artifacts/yx4v460l_NBCUniversal%20rgb_COL-neg_with%20shine_DIGITAL%20ONLY_S.png" 
-                alt="NBCUniversal" 
-                className="h-8"
-              />
-              <div className="border-l border-[#1e293b] pl-3">
-                <h1 className="text-base font-semibold text-white font-['Outfit']">Identity Ops PTO</h1>
-                <p className="text-xs text-[#64748b]">Welcome, {user.name}</p>
+              {!retroMode && (
+                <img 
+                  src="https://customer-assets.emergentagent.com/job_pto-calendar-1/artifacts/yx4v460l_NBCUniversal%20rgb_COL-neg_with%20shine_DIGITAL%20ONLY_S.png" 
+                  alt="NBCUniversal" 
+                  className="h-8"
+                />
+              )}
+              {retroMode && <span className="text-2xl">🥊</span>}
+              <div className={`${retroMode ? '' : 'border-l border-[#1e293b]'} pl-3`}>
+                <h1 className={`${retroMode ? 'retro-title text-sm' : 'text-base font-semibold text-white font-[\'Outfit\']'}`}>
+                  {retroMode ? 'PUNCH OUT!' : 'Identity Ops PTO'}
+                </h1>
+                <p className={`text-xs ${retroMode ? 'text-[#00FFCC]' : 'text-[#64748b]'}`}>
+                  {retroMode ? user.name.toUpperCase() : `Welcome, ${user.name}`}
+                </p>
               </div>
             </div>
-            <Button
-              data-testid="logout-btn"
-              variant="ghost"
-              size="sm"
-              onClick={onLogout}
-              className="text-[#94a3b8] hover:text-white hover:bg-[#1e293b]"
-            >
-              <LogOut className="w-4 h-4 mr-2" />
-              Sign Out
-            </Button>
+            <div className="flex items-center gap-2">
+              {/* Sound toggle in retro mode */}
+              {retroMode && (
+                <button
+                  onClick={() => setSoundEnabled(!soundEnabled)}
+                  className="retro-link text-[8px] border border-gray-700 px-2 py-2 rounded hover:border-[#00FFCC]"
+                  title={soundEnabled ? "Mute" : "Unmute"}
+                >
+                  {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                </button>
+              )}
+              {/* Retro mode toggle */}
+              <button
+                onClick={() => {
+                  const newMode = !retroMode;
+                  setRetroMode(newMode);
+                  localStorage.setItem('retroMode', newMode);
+                }}
+                className={`text-xs px-3 py-1.5 rounded ${retroMode ? 'retro-link border border-gray-700 hover:border-[#00FFCC]' : 'text-gray-500 hover:text-[#38bdf8]'}`}
+              >
+                {retroMode ? 'CLASSIC' : '🎮 Retro'}
+              </button>
+              <Button
+                data-testid="logout-btn"
+                variant="ghost"
+                size="sm"
+                onClick={handleLogout}
+                className={`${retroMode ? 'retro-btn text-[10px] h-8 px-3' : 'text-[#94a3b8] hover:text-white hover:bg-[#1e293b]'}`}
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                {retroMode ? 'EXIT' : 'Sign Out'}
+              </Button>
+            </div>
           </div>
         </div>
       </header>
