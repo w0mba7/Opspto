@@ -17,10 +17,15 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
     return localStorage.getItem('retroMode') === 'true';
   });
   const [showGlove, setShowGlove] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
 
   useEffect(() => {
     localStorage.setItem('retroMode', retroMode);
   }, [retroMode]);
+
+  useEffect(() => {
+    retroSound.enabled = soundEnabled;
+  }, [soundEnabled]);
 
   const handleEmployeeLogin = async (e) => {
     e.preventDefault();
