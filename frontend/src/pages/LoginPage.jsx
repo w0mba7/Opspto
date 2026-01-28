@@ -93,15 +93,15 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
   // Retro Mode Layout
   if (retroMode) {
     return (
-      <div className="retro-mode retro-bg min-h-screen flex items-center justify-center p-6">
+      <div className={`retro-mode retro-bg min-h-screen flex items-center justify-center p-6 ${showGlove ? 'punch-impact' : ''}`}>
         <div className="w-full max-w-lg animate-fadeIn relative z-20">
           
-          {/* Boxing Glove Animation on Login */}
+          {/* Boxing Glove Punch Animation - Punch-Out!! Style */}
           {showGlove && (
-            <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/80">
-              <div className="retro-glove text-center">
-                <div className="text-8xl mb-4">🥊</div>
-                <div className="retro-title text-2xl">FIGHT!</div>
+            <div className="retro-glove-container screen-flash">
+              <div className="text-center">
+                <div className="retro-glove text-[120px] leading-none">🥊</div>
+                <div className="fight-text mt-4">FIGHT!</div>
               </div>
             </div>
           )}
@@ -110,35 +110,35 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
           <div className="absolute top-4 right-4 z-30">
             <button
               onClick={() => setRetroMode(false)}
-              className="text-[10px] text-gray-500 hover:text-white border border-gray-700 px-2 py-1 rounded"
+              className="retro-link text-[8px] border border-gray-700 px-3 py-2 rounded hover:border-[#00FFCC]"
             >
               CLASSIC MODE
             </button>
           </div>
 
-          {/* Title */}
+          {/* Title - Punch-Out!! Style */}
           <div className="text-center mb-8">
-            <div className="text-6xl mb-4">🥊</div>
-            <h1 className="retro-title text-xl md:text-2xl mb-2">IDENTITY OPS</h1>
-            <h2 className="retro-subtitle text-sm md:text-base">PTO CHAMPIONSHIP</h2>
-            <p className="text-gray-500 text-[8px] mt-4 retro-blink">
-              {isAdminMode ? "ENTER PIN TO CONTINUE" : "ENTER YOUR NAME"}
+            <div className="text-7xl mb-6">🥊</div>
+            <h1 className="retro-title text-2xl md:text-3xl mb-3">IDENTITY OPS</h1>
+            <h2 className="retro-subtitle text-base md:text-lg mb-6">PTO CHAMPIONSHIP</h2>
+            <p className="retro-blink text-[10px]">
+              {isAdminMode ? "- ENTER PIN -" : "- ENTER YOUR NAME -"}
             </p>
           </div>
 
-          {/* Retro Card */}
-          <div className="retro-card p-6 rounded-none">
+          {/* Retro Card - Punch-Out!! Style */}
+          <div className="retro-card p-6 rounded-sm">
             {isAdminMode ? (
               <form onSubmit={handleAdminLogin} className="space-y-6">
                 <div>
-                  <label className="text-[#ffcc00] text-[10px] block mb-2">COACH PIN</label>
+                  <label className="retro-label text-[10px] block mb-3">COACH PIN</label>
                   <Input
                     data-testid="admin-pin-input"
                     type="password"
-                    placeholder="****"
+                    placeholder="* * * *"
                     value={adminPin}
                     onChange={(e) => setAdminPin(e.target.value)}
-                    className="retro-input h-12 rounded-none text-center"
+                    className="retro-input h-14 rounded-none text-center tracking-widest"
                     autoComplete="off"
                   />
                 </div>
@@ -146,22 +146,22 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
                   data-testid="admin-login-btn"
                   type="submit"
                   disabled={loading}
-                  className="retro-btn w-full h-14 rounded-none text-[10px]"
+                  className="retro-btn w-full h-16 rounded-sm text-sm"
                 >
-                  {loading ? "..." : "START"}
+                  {loading ? "..." : "★ START ★"}
                 </Button>
               </form>
             ) : (
               <form onSubmit={handleEmployeeLogin} className="space-y-6">
                 <div>
-                  <label className="text-[#ffcc00] text-[10px] block mb-2">FIGHTER NAME</label>
+                  <label className="retro-label text-[10px] block mb-3">FIGHTER NAME</label>
                   <Input
                     data-testid="first-name-input"
                     type="text"
                     placeholder="ENTER NAME"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value.toUpperCase())}
-                    className="retro-input h-12 rounded-none text-center uppercase"
+                    className="retro-input h-14 rounded-none text-center uppercase tracking-wider"
                     autoComplete="off"
                   />
                 </div>
@@ -169,14 +169,14 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
                   data-testid="employee-login-btn"
                   type="submit"
                   disabled={loading}
-                  className="retro-btn w-full h-14 rounded-none text-[10px]"
+                  className="retro-btn w-full h-16 rounded-sm text-sm"
                 >
-                  {loading ? "..." : "START"}
+                  {loading ? "..." : "★ START ★"}
                 </Button>
               </form>
             )}
 
-            <div className="mt-6 pt-4 border-t-2 border-[#333]">
+            <div className="mt-6 pt-4 border-t-2 border-[#00FFCC]/30">
               <button
                 data-testid="toggle-admin-mode"
                 type="button"
@@ -185,16 +185,16 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
                   setFirstName("");
                   setAdminPin("");
                 }}
-                className="w-full text-center text-[8px] text-[#888] hover:text-[#ffcc00]"
+                className="retro-link w-full text-center text-[10px]"
               >
-                {isAdminMode ? "← BACK TO RING" : "COACH ACCESS →"}
+                {isAdminMode ? "◄ BACK TO RING" : "COACH ACCESS ►"}
               </button>
             </div>
           </div>
 
           {/* Footer */}
-          <p className="text-center text-[8px] text-gray-600 mt-6">
-            © 2026 NBCUNIVERSAL
+          <p className="text-center text-[8px] text-[#445566] mt-8">
+            © 2026 NBCUNIVERSAL • ALL RIGHTS RESERVED
           </p>
         </div>
       </div>
