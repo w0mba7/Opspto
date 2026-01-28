@@ -161,7 +161,7 @@
     }
 }
 
-/* ===== RETRO MODE STYLES ===== */
+/* ===== RETRO MODE STYLES - PUNCH-OUT!! INSPIRED ===== */
 .retro-mode {
   font-family: 'Press Start 2P', cursive !important;
 }
@@ -171,7 +171,7 @@
 }
 
 .retro-bg {
-  background: #000 !important;
+  background: linear-gradient(180deg, #000020 0%, #000040 50%, #000020 100%) !important;
   position: relative;
 }
 
@@ -184,101 +184,201 @@
   bottom: 0;
   background: repeating-linear-gradient(
     0deg,
-    rgba(0, 0, 0, 0.15),
-    rgba(0, 0, 0, 0.15) 1px,
+    rgba(0, 0, 0, 0.2),
+    rgba(0, 0, 0, 0.2) 1px,
     transparent 1px,
-    transparent 2px
+    transparent 3px
   );
   pointer-events: none;
   z-index: 10;
 }
 
+/* Punch-Out!! Title Colors */
 .retro-title {
-  color: #ff6b35 !important;
+  color: #FF6600 !important;
   text-shadow: 
-    3px 3px 0 #8b0000,
-    -1px -1px 0 #000,
-    1px -1px 0 #000,
-    -1px 1px 0 #000;
-  animation: retro-pulse 1.5s ease-in-out infinite;
+    4px 4px 0 #990000,
+    -2px -2px 0 #000,
+    2px -2px 0 #000,
+    -2px 2px 0 #000,
+    0 6px 0 #660000;
+  letter-spacing: 4px;
 }
 
 .retro-subtitle {
-  color: #00ff00 !important;
-  text-shadow: 2px 2px 0 #006400;
-}
-
-@keyframes retro-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.8; }
-}
-
-@keyframes blink {
-  0%, 50% { opacity: 1; }
-  51%, 100% { opacity: 0; }
+  color: #00FFCC !important;
+  text-shadow: 2px 2px 0 #006666;
+  letter-spacing: 2px;
 }
 
 .retro-blink {
-  animation: blink 1s step-end infinite;
+  color: #FFFF00 !important;
+  animation: blink 0.8s step-end infinite;
+}
+
+@keyframes blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+/* Boxing Glove Punch Animation - Punch-Out!! Style */
+.retro-glove-container {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  background: #000;
 }
 
 .retro-glove {
-  animation: glove-punch 0.5s ease-out;
+  animation: glove-punch-in 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
 }
 
-@keyframes glove-punch {
-  0% { transform: translateX(-100px) scale(0.5); opacity: 0; }
-  50% { transform: translateX(10px) scale(1.2); }
-  100% { transform: translateX(0) scale(1); opacity: 1; }
+@keyframes glove-punch-in {
+  0% { 
+    transform: translateX(-200%) scale(0.3) rotate(-30deg); 
+    opacity: 0; 
+  }
+  40% { 
+    transform: translateX(0%) scale(1.4) rotate(5deg); 
+    opacity: 1; 
+  }
+  50% { 
+    transform: translateX(5%) scale(1.5) rotate(0deg); 
+  }
+  60% {
+    transform: translateX(0%) scale(1.3) rotate(-2deg);
+  }
+  100% { 
+    transform: translateX(0%) scale(1) rotate(0deg); 
+    opacity: 1; 
+  }
 }
 
+.screen-flash {
+  animation: flash-effect 0.3s ease-out;
+}
+
+@keyframes flash-effect {
+  0% { background: #FFF; }
+  100% { background: #000; }
+}
+
+.punch-impact {
+  animation: impact-shake 0.15s ease-out 3;
+}
+
+@keyframes impact-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+
+.fight-text {
+  color: #FF0000 !important;
+  font-size: 48px;
+  text-shadow: 
+    4px 4px 0 #880000,
+    8px 8px 0 #440000;
+  animation: fight-zoom 0.5s ease-out forwards;
+}
+
+@keyframes fight-zoom {
+  0% { transform: scale(3); opacity: 0; }
+  50% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Punch-Out!! Card Style */
 .retro-card {
-  background: #1a1a2e !important;
-  border: 4px solid #ff6b35 !important;
+  background: linear-gradient(180deg, #1a1a3e 0%, #0a0a20 100%) !important;
+  border: 4px solid #00FFCC !important;
   box-shadow: 
-    8px 8px 0 #8b0000,
-    inset 0 0 20px rgba(255, 107, 53, 0.1) !important;
+    0 0 0 2px #000,
+    0 0 20px rgba(0, 255, 204, 0.3),
+    inset 0 0 30px rgba(0, 255, 204, 0.05) !important;
 }
 
+/* Green Input - Like the Punch-Out!! menu */
 .retro-input {
-  background: #000 !important;
-  border: 3px solid #00ff00 !important;
-  color: #00ff00 !important;
-  font-size: 10px !important;
+  background: #000020 !important;
+  border: 3px solid #00FFCC !important;
+  color: #00FFCC !important;
+  font-size: 12px !important;
+  text-transform: uppercase;
 }
 
 .retro-input::placeholder {
-  color: #006400 !important;
+  color: #007766 !important;
 }
 
+.retro-input:focus {
+  box-shadow: 0 0 15px rgba(0, 255, 204, 0.5) !important;
+  border-color: #FFFF00 !important;
+}
+
+/* Punch-Out!! Button Style */
 .retro-btn {
-  background: linear-gradient(180deg, #ff6b35 0%, #8b0000 100%) !important;
-  border: 3px solid #ffcc00 !important;
-  color: #fff !important;
+  background: linear-gradient(180deg, #FF6600 0%, #CC3300 50%, #991100 100%) !important;
+  border: 4px solid #FFCC00 !important;
+  color: #FFFFFF !important;
   text-shadow: 2px 2px 0 #000;
-  box-shadow: 4px 4px 0 #000;
-  transition: all 0.1s;
+  box-shadow: 
+    0 4px 0 #662200,
+    0 6px 10px rgba(0,0,0,0.5);
+  transition: all 0.05s;
+  text-transform: uppercase;
+  letter-spacing: 2px;
 }
 
 .retro-btn:hover {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0 #000;
+  background: linear-gradient(180deg, #FF8833 0%, #DD4411 50%, #AA2200 100%) !important;
+  box-shadow: 
+    0 4px 0 #773300,
+    0 6px 15px rgba(255,102,0,0.4);
 }
 
 .retro-btn:active {
-  transform: translate(4px, 4px);
-  box-shadow: 0 0 0 #000;
+  transform: translateY(4px);
+  box-shadow: 
+    0 0 0 #662200,
+    0 2px 5px rgba(0,0,0,0.5);
 }
 
-.retro-health-bar {
-  background: #333;
-  border: 2px solid #fff;
-  height: 20px;
+/* Label Colors */
+.retro-label {
+  color: #FFCC00 !important;
+  text-shadow: 1px 1px 0 #664400;
+}
+
+/* Link/Toggle Style */
+.retro-link {
+  color: #888899 !important;
+  transition: color 0.2s;
+}
+
+.retro-link:hover {
+  color: #00FFCC !important;
+  text-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+}
+
+/* Boxing Ring Border Effect */
+.retro-ring-border {
   position: relative;
 }
 
-.retro-health-fill {
-  height: 100%;
-  background: linear-gradient(180deg, #00ff00 0%, #006400 100%);
-  transition: width 0.3s;
+.retro-ring-border::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  right: -10px;
+  bottom: -10px;
+  border: 3px solid #FF0000;
+  box-shadow: 
+    inset 0 0 0 3px #FFFFFF,
+    inset 0 0 0 6px #0000FF;
+  pointer-events: none;
 }
