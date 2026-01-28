@@ -148,8 +148,8 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
             </div>
           )}
 
-          {/* Retro Toggle & Sound Toggle */}
-          <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
+          {/* Sound & Mode Toggle - repositioned for mobile */}
+          <div className="absolute top-4 right-4 z-30 flex items-center gap-2 sm:flex-row flex-col-reverse">
             <button
               onClick={handleSoundToggle}
               className="text-[#64748b] hover:text-white border border-[#1e293b] hover:border-[#38bdf8] p-2 rounded transition-colors"
@@ -161,12 +161,12 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
               onClick={() => setRetroMode(false)}
               className="flex items-center gap-2 text-xs px-3 py-2 text-[#64748b] hover:text-white border border-[#1e293b] hover:border-[#38bdf8] rounded transition-colors font-['Inter']"
             >
-              Classic Mode
+              Classic
             </button>
           </div>
 
-          {/* Title - Punch-Out!! Style */}
-          <div className="text-center mb-8">
+          {/* Title - with more top padding on mobile to avoid button overlap */}
+          <div className="text-center mb-8 pt-12 sm:pt-0">
             <div className="text-7xl mb-6">🥊</div>
             <h1 className="retro-title text-2xl md:text-3xl mb-3">IDENTITY OPS</h1>
             <h2 className="retro-subtitle text-base md:text-lg mb-6">PUNCH OUT! (VACATION)</h2>
