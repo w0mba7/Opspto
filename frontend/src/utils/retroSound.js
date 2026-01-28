@@ -1,18 +1,14 @@
 // Retro 8-bit Sound Effects Generator
 // Creates authentic NES-style sounds using Web Audio API
 
-import * as Tone from 'tone';
-import { Midi } from '@tonejs/midi';
-
 class RetroSoundFX {
   constructor() {
     this.audioContext = null;
     this.enabled = true;
     this.initialized = false;
     this.bgMusicPlaying = false;
-    this.masterVolume = 0.5; // 50% volume
-    this.midiSynths = [];
-    this.midiParts = [];
+    this.masterVolume = 0.5;
+    this.bgAudio = null;
   }
 
   init() {
@@ -23,7 +19,6 @@ class RetroSoundFX {
           this.audioContext.resume();
         }
         this.initialized = true;
-        console.log('RetroSound: Audio context initialized');
       } catch (e) {
         console.error('RetroSound: Failed to create audio context', e);
         return null;
@@ -36,8 +31,9 @@ class RetroSoundFX {
 
   async unlock() {
     this.init();
-    await Tone.start();
-    console.log('RetroSound: Tone.js started');
+    if (this.audioContext && this.audioContext.state === 'suspended') {
+      await this.audioContext.resume();
+    }
   }
 
   // NES-style "Start" sound
@@ -178,79 +174,40 @@ class RetroSoundFX {
     osc.stop(now + 0.5);
   }
 
-  // Play MIDI file as background music (no loop)
-  async startBgMusic() {
+  // Play MP3 background music (no loop)
+  startBgMusic() {
     if (!this.enabled || this.bgMusicPlaying) return;
     
     try {
-      await Tone.start();
+      // Use HTML5 Audio for MP3 playback
+      this.bgAudio = new Audio('/intro.mp3');
+      this.bgAudio.volume = this.masterVolume;
+      this.bgAudio.loop = false;
       
-      // Fetch and parse MIDI file
-      const midiUrl = 'https://customer-assets.emergentagent.com/job_pto-calendar-1/artifacts/4l6d6sap_introduction.mid';
-      const midi = await Midi.fromUrl(midiUrl);
-      
-      console.log('MIDI loaded:', midi.name, 'Tracks:', midi.tracks.length);
-      
-      this.bgMusicPlaying = true;
-      
-      // Create NES-style square wave synths for each track
-      midi.tracks.forEach((track, index) => {
-        if (track.notes.length === 0) return;
-        
-        // Use square wave for authentic NES sound
-        const synth = new Tone.PolySynth(Tone.Synth, {
-          oscillator: { type: 'square' },
-          envelope: {
-            attack: 0.01,
-            decay: 0.1,
-            sustain: 0.3,
-            release: 0.1
-          }
-        }).toDestination();
-        
-        synth.volume.value = -12 + (this.masterVolume * 6); // Adjust volume
-        
-        this.midiSynths.push(synth);
-        
-        // Schedule notes
-        const part = new Tone.Part((time, note) => {
-          synth.triggerAttackRelease(note.name, note.duration, time, note.velocity);
-        }, track.notes.map(note => ({
-          time: note.time,
-          name: note.name,
-          duration: note.duration,
-          velocity: note.velocity
-        }))).start(0);
-        
-        this.midiParts.push(part);
+      this.bgAudio.play().then(() => {
+        this.bgMusicPlaying = true;
+        console.log('Background music started');
+      }).catch(err => {
+        console.error('Failed to play music:', err);
       });
       
-      // Start playback
-      Tone.Transport.start();
+      // Mark as not playing when ended
+      this.bgAudio.onended = () => {
+        this.bgMusicPlaying = false;
+      };
       
     } catch (error) {
-      console.error('Failed to load MIDI:', error);
-      this.bgMusicPlaying = false;
+      console.error('Failed to load music:', error);
     }
   }
 
   stopBgMusic() {
+    if (this.bgAudio) {
+      this.bgAudio.pause();
+      this.bgAudio.currentTime = 0;
+      this.bgAudio = null;
+    }
     this.bgMusicPlaying = false;
-    
-    // Stop transport
-    Tone.Transport.stop();
-    Tone.Transport.position = 0;
-    
-    // Dispose synths and parts
-    this.midiSynths.forEach(synth => {
-      try { synth.dispose(); } catch (e) {}
-    });
-    this.midiParts.forEach(part => {
-      try { part.dispose(); } catch (e) {}
-    });
-    
-    this.midiSynths = [];
-    this.midiParts = [];
   }
 
   toggle() {
