@@ -176,7 +176,10 @@ class RetroSoundFX {
 
   // Play MP3 background music
   startBgMusic(track = 'intro', loop = false) {
-    if (!this.enabled || this.bgMusicPlaying) return;
+    // Stop any existing music first to prevent overlap
+    this.stopBgMusic();
+    
+    if (!this.enabled) return;
     
     try {
       const src = track === 'fight' ? '/fight.mp3' : '/intro.mp3';
