@@ -82,6 +82,11 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
       return;
     }
 
+    // Unlock audio on user interaction
+    if (retroMode) {
+      retroSound.unlock();
+    }
+
     setLoading(true);
     if (retroMode) {
       retroSound.playStart();
