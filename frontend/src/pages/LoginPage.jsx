@@ -18,28 +18,36 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
   });
   const [showGlove, setShowGlove] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [musicInitialized, setMusicInitialized] = useState(false);
 
   useEffect(() => {
     localStorage.setItem('retroMode', retroMode);
-    // Auto-start intro music when entering retro mode (no loop)
-    if (retroMode && soundEnabled) {
+    // Auto-start intro music when entering retro mode (only once)
+    if (retroMode && soundEnabled && !musicInitialized) {
       retroSound.startBgMusic('intro', false);
-    } else {
+      setMusicInitialized(true);
+    } else if (!retroMode) {
       retroSound.stopBgMusic();
+      setMusicInitialized(false);
     }
     return () => {
       retroSound.stopBgMusic();
     };
-  }, [retroMode]);
+  }, [retroMode, soundEnabled, musicInitialized]);
 
-  useEffect(() => {
-    retroSound.enabled = soundEnabled;
-    if (!soundEnabled) {
+  // Handle sound toggle
+  const handleSoundToggle = () => {
+    const newSoundEnabled = !soundEnabled;
+    setSoundEnabled(newSoundEnabled);
+    retroSound.enabled = newSoundEnabled;
+    if (!newSoundEnabled) {
       retroSound.stopBgMusic();
-    } else if (retroMode) {
+      setMusicInitialized(false);
+    } else if (retroMode && !musicInitialized) {
       retroSound.startBgMusic('intro', false);
+      setMusicInitialized(true);
     }
-  }, [soundEnabled, retroMode]);
+  };
 
   const handleEmployeeLogin = async (e) => {
     e.preventDefault();
