@@ -157,7 +157,7 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
           {/* Retro Toggle & Sound Toggle */}
           <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
             <button
-              onClick={() => setSoundEnabled(!soundEnabled)}
+              onClick={handleSoundToggle}
               className="retro-link text-[8px] border border-gray-700 px-2 py-2 rounded hover:border-[#00FFCC]"
               title={soundEnabled ? "Mute sounds" : "Enable sounds"}
             >
