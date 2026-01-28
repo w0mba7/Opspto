@@ -54,7 +54,7 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
 
     // Unlock audio on user interaction
     if (retroMode) {
-      retroSound.unlock();
+      await retroSound.unlock();
     }
 
     setLoading(true);
@@ -99,7 +99,7 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
 
     // Unlock audio on user interaction
     if (retroMode) {
-      retroSound.unlock();
+      await retroSound.unlock();
     }
 
     setLoading(true);
