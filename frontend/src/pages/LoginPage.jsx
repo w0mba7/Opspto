@@ -264,7 +264,7 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
           {/* Retro Toggle */}
           <div className="absolute top-4 right-4">
             <button
-              onClick={() => setRetroMode(true)}
+              onClick={handleRetroModeOn}
               className="flex items-center gap-2 text-xs text-gray-500 hover:text-[#38bdf8] transition-colors"
               title="Enable Retro Mode"
             >
