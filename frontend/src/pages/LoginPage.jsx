@@ -67,13 +67,10 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
       
       if (retroMode) {
         setTimeout(() => {
-          retroSound.playFight(); // Play FIGHT sound
-        }, 300);
-        setTimeout(() => {
-          retroSound.playBell(); // Play bell
+          retroSound.playPunch(); // Play punch sound on success
           toast.success(`FIGHT! ${response.data.name.toUpperCase()}!`);
           onLogin(response.data);
-        }, 700);
+        }, 500);
       } else {
         toast.success(`Welcome, ${response.data.name}!`);
         onLogin(response.data);
