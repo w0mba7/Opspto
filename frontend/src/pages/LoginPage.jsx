@@ -21,12 +21,7 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
 
   useEffect(() => {
     localStorage.setItem('retroMode', retroMode);
-    if (!retroMode) {
-      retroSound.stopBgMusic();
-    }
-    return () => {
-      retroSound.stopBgMusic();
-    };
+    // Don't auto-stop here - let the Dashboard handle music transition
   }, [retroMode]);
 
   // Handle sound toggle
