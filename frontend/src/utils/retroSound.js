@@ -9,6 +9,7 @@ class RetroSoundFX {
     this.bgMusicPlaying = false;
     this.masterVolume = 0.5;
     this.bgAudio = null;
+    this.currentTrack = null;
   }
 
   init() {
