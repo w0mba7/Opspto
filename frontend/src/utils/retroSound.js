@@ -5,13 +5,37 @@ class RetroSoundFX {
   constructor() {
     this.audioContext = null;
     this.enabled = true;
+    this.initialized = false;
   }
 
   init() {
     if (!this.audioContext) {
-      this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      try {
+        this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        // Resume audio context if suspended (browser autoplay policy)
+        if (this.audioContext.state === 'suspended') {
+          this.audioContext.resume();
+        }
+        this.initialized = true;
+        console.log('RetroSound: Audio context initialized');
+      } catch (e) {
+        console.error('RetroSound: Failed to create audio context', e);
+        return null;
+      }
+    } else if (this.audioContext.state === 'suspended') {
+      this.audioContext.resume();
     }
     return this.audioContext;
+  }
+
+  // Call this on first user interaction to unlock audio
+  unlock() {
+    const ctx = this.init();
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().then(() => {
+        console.log('RetroSound: Audio unlocked');
+      });
+    }
   }
 
   // NES-style "Start" sound - like pressing START on title screen
