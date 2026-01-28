@@ -312,8 +312,42 @@ export default function Dashboard({ user, onLogout }) {
         </div>
       </header>
 
-      <main className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        {/* Compact Balance Cards */}
+      <main className={`max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 ${retroMode ? 'relative z-20' : ''}`}>
+        {/* Compact Balance Cards - Retro styled as health bars */}
+        {retroMode ? (
+          <div className="grid grid-cols-3 gap-3 mb-4">
+            <div className="retro-card p-3 rounded-sm">
+              <p className="text-[8px] text-[#FFCC00] mb-1">VACATION</p>
+              <div className="retro-health-bar">
+                <div 
+                  className="retro-health-fill" 
+                  style={{ width: `${(currentUser.vacation_balance / 15) * 100}%`, background: 'linear-gradient(180deg, #22d3ee 0%, #0891b2 100%)' }}
+                />
+              </div>
+              <p className="text-[10px] text-[#00FFCC] mt-1">{formatBalance(currentUser.vacation_balance)}/15</p>
+            </div>
+            <div className="retro-card p-3 rounded-sm">
+              <p className="text-[8px] text-[#FFCC00] mb-1">MYDAYS</p>
+              <div className="retro-health-bar">
+                <div 
+                  className="retro-health-fill" 
+                  style={{ width: `${(currentUser.mydays_balance / 7) * 100}%`, background: 'linear-gradient(180deg, #c084fc 0%, #7c3aed 100%)' }}
+                />
+              </div>
+              <p className="text-[10px] text-[#00FFCC] mt-1">{formatBalance(currentUser.mydays_balance)}/7</p>
+            </div>
+            <div className="retro-card p-3 rounded-sm">
+              <p className="text-[8px] text-[#FFCC00] mb-1">CAREGIVING</p>
+              <div className="retro-health-bar">
+                <div 
+                  className="retro-health-fill" 
+                  style={{ width: `${(currentUser.caregiving_balance / 5) * 100}%`, background: 'linear-gradient(180deg, #f472b6 0%, #db2777 100%)' }}
+                />
+              </div>
+              <p className="text-[10px] text-[#00FFCC] mt-1">{formatBalance(currentUser.caregiving_balance)}/5</p>
+            </div>
+          </div>
+        ) : (
         <div className="grid grid-cols-3 gap-3 mb-4">
           <Card className="bg-[#0f172a] border-[#1e293b] border-l-2 border-l-[#22d3ee]" data-testid="vacation-balance-card">
             <CardContent className="p-3">
