@@ -176,16 +176,25 @@ class RetroSoundFX {
 
   // Play MP3 background music
   startBgMusic(track = 'intro', loop = false) {
-    // Stop any existing music first to prevent overlap
-    this.stopBgMusic();
-    
     if (!this.enabled) return;
+    
+    // If same track is already playing, don't restart
+    if (this.bgAudio && this.currentTrack === track && !this.bgAudio.paused) {
+      return;
+    }
+    
+    // Stop any existing music first
+    if (this.bgAudio) {
+      this.bgAudio.pause();
+      this.bgAudio = null;
+    }
     
     try {
       const src = track === 'fight' ? '/fight.mp3' : '/intro.mp3';
       this.bgAudio = new Audio(src);
       this.bgAudio.volume = this.masterVolume;
       this.bgAudio.loop = loop;
+      this.currentTrack = track;
       
       this.bgAudio.play().then(() => {
         this.bgMusicPlaying = true;
@@ -194,10 +203,10 @@ class RetroSoundFX {
         console.error('Failed to play music:', err);
       });
       
-      // Mark as not playing when ended (if not looping)
       this.bgAudio.onended = () => {
         if (!loop) {
           this.bgMusicPlaying = false;
+          this.currentTrack = null;
         }
       };
       
