@@ -21,9 +21,9 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
 
   useEffect(() => {
     localStorage.setItem('retroMode', retroMode);
-    // Auto-start music when entering retro mode
+    // Auto-start intro music when entering retro mode (no loop)
     if (retroMode && soundEnabled) {
-      retroSound.startBgMusic();
+      retroSound.startBgMusic('intro', false);
     } else {
       retroSound.stopBgMusic();
     }
@@ -37,7 +37,7 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
     if (!soundEnabled) {
       retroSound.stopBgMusic();
     } else if (retroMode) {
-      retroSound.startBgMusic();
+      retroSound.startBgMusic('intro', false);
     }
   }, [soundEnabled, retroMode]);
 
