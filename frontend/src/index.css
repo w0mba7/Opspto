@@ -397,3 +397,77 @@
   transition: width 0.3s ease;
   box-shadow: 0 0 8px currentColor;
 }
+
+/* Mobile responsive retro styles */
+@media (max-width: 768px) {
+  .retro-mode .retro-title {
+    font-size: 1rem !important;
+    letter-spacing: 2px;
+  }
+  
+  .retro-mode .retro-subtitle {
+    font-size: 0.75rem !important;
+  }
+  
+  .retro-mode .retro-card {
+    padding: 0.75rem !important;
+  }
+  
+  .retro-mode .retro-btn {
+    font-size: 8px !important;
+    padding: 0.5rem 1rem !important;
+    height: auto !important;
+  }
+  
+  .retro-mode .retro-input {
+    font-size: 10px !important;
+    height: 3rem !important;
+  }
+  
+  .retro-mode .retro-health-bar {
+    height: 12px;
+  }
+  
+  .retro-mode [class*="text-[8px]"] {
+    font-size: 6px !important;
+  }
+  
+  .retro-mode [class*="text-[10px]"] {
+    font-size: 8px !important;
+  }
+  
+  .retro-mode .text-7xl {
+    font-size: 3rem !important;
+  }
+  
+  .retro-mode .text-2xl {
+    font-size: 1rem !important;
+  }
+  
+  .retro-mode .text-base {
+    font-size: 0.7rem !important;
+  }
+  
+  /* Mobile header adjustments */
+  .retro-mode header .flex.items-center.gap-2 {
+    gap: 0.25rem;
+  }
+  
+  .retro-mode header button {
+    padding: 0.25rem 0.5rem !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .retro-mode .retro-title {
+    font-size: 0.85rem !important;
+  }
+  
+  .retro-mode .retro-subtitle {
+    font-size: 0.6rem !important;
+  }
+  
+  .retro-mode .grid-cols-3 {
+    grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  }
+}
