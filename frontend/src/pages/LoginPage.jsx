@@ -59,7 +59,7 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
 
     setLoading(true);
     if (retroMode) {
-      retroSound.playStart(); // Play start sound
+      retroSound.playStart();
       setShowGlove(true);
     }
     
