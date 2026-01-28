@@ -21,11 +21,26 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
 
   useEffect(() => {
     localStorage.setItem('retroMode', retroMode);
+    // Start/stop background music based on retro mode
+    if (retroMode && soundEnabled) {
+      retroSound.unlock();
+      retroSound.startBgMusic();
+    } else {
+      retroSound.stopBgMusic();
+    }
+    return () => {
+      retroSound.stopBgMusic();
+    };
   }, [retroMode]);
 
   useEffect(() => {
     retroSound.enabled = soundEnabled;
-  }, [soundEnabled]);
+    if (!soundEnabled) {
+      retroSound.stopBgMusic();
+    } else if (retroMode) {
+      retroSound.startBgMusic();
+    }
+  }, [soundEnabled, retroMode]);
 
   const handleEmployeeLogin = async (e) => {
     e.preventDefault();
