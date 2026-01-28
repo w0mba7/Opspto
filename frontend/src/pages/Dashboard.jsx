@@ -289,7 +289,7 @@ export default function Dashboard({ user, onLogout }) {
               {/* Sound toggle in retro mode */}
               {retroMode && (
                 <button
-                  onClick={() => setSoundEnabled(!soundEnabled)}
+                  onClick={handleSoundToggle}
                   className="retro-link text-[8px] border border-gray-700 px-2 py-2 rounded hover:border-[#00FFCC]"
                   title={soundEnabled ? "Mute" : "Unmute"}
                 >
