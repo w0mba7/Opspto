@@ -68,6 +68,31 @@ export default function Dashboard({ user, onLogout }) {
   const [coverageWarnings, setCoverageWarnings] = useState({});
   const [cancelDialog, setCancelDialog] = useState({ open: false, request: null });
   const [myRequests, setMyRequests] = useState([]);
+  
+  // Retro mode state
+  const [retroMode, setRetroMode] = useState(() => {
+    return localStorage.getItem('retroMode') === 'true';
+  });
+  const [soundEnabled, setSoundEnabled] = useState(true);
+
+  // Start fight music when in retro mode
+  useEffect(() => {
+    if (retroMode && soundEnabled) {
+      retroSound.startBgMusic('fight', true); // Loop fight music
+    }
+    return () => {
+      retroSound.stopBgMusic();
+    };
+  }, [retroMode, soundEnabled]);
+
+  useEffect(() => {
+    retroSound.enabled = soundEnabled;
+    if (!soundEnabled) {
+      retroSound.stopBgMusic();
+    } else if (retroMode) {
+      retroSound.startBgMusic('fight', true);
+    }
+  }, [soundEnabled, retroMode]);
 
   const fetchData = useCallback(async () => {
     try {
