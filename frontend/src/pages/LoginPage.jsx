@@ -36,6 +36,7 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
 
     setLoading(true);
     if (retroMode) {
+      retroSound.playStart(); // Play start sound
       setShowGlove(true);
     }
     
@@ -46,15 +47,22 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
       
       if (retroMode) {
         setTimeout(() => {
+          retroSound.playFight(); // Play FIGHT sound
+        }, 300);
+        setTimeout(() => {
+          retroSound.playBell(); // Play bell
           toast.success(`FIGHT! ${response.data.name.toUpperCase()}!`);
           onLogin(response.data);
-        }, 600);
+        }, 700);
       } else {
         toast.success(`Welcome, ${response.data.name}!`);
         onLogin(response.data);
       }
     } catch (error) {
       setShowGlove(false);
+      if (retroMode) {
+        retroSound.playError();
+      }
       const message = error.response?.data?.detail || "Employee not found";
       toast.error(retroMode ? "TKO! NOT FOUND!" : message);
     } finally {
