@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Calendar, Lock, User, ArrowRight } from "lucide-react";
+import { Lock, User, ArrowRight, Gamepad2 } from "lucide-react";
 import { API } from "@/App";
 
 export default function LoginPage({ onLogin, onAdminLogin }) {
@@ -12,24 +12,45 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
   const [adminPin, setAdminPin] = useState("");
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [retroMode, setRetroMode] = useState(() => {
+    return localStorage.getItem('retroMode') === 'true';
+  });
+  const [showGlove, setShowGlove] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem('retroMode', retroMode);
+  }, [retroMode]);
 
   const handleEmployeeLogin = async (e) => {
     e.preventDefault();
     if (!firstName.trim()) {
-      toast.error("Please enter your first name");
+      toast.error(retroMode ? "ENTER NAME!" : "Please enter your first name");
       return;
     }
 
     setLoading(true);
+    if (retroMode) {
+      setShowGlove(true);
+    }
+    
     try {
       const response = await axios.post(`${API}/login`, {
         first_name: firstName.trim()
       });
-      toast.success(`Welcome, ${response.data.name}!`);
-      onLogin(response.data);
+      
+      if (retroMode) {
+        setTimeout(() => {
+          toast.success(`FIGHT! ${response.data.name.toUpperCase()}!`);
+          onLogin(response.data);
+        }, 600);
+      } else {
+        toast.success(`Welcome, ${response.data.name}!`);
+        onLogin(response.data);
+      }
     } catch (error) {
+      setShowGlove(false);
       const message = error.response?.data?.detail || "Employee not found";
-      toast.error(message);
+      toast.error(retroMode ? "TKO! NOT FOUND!" : message);
     } finally {
       setLoading(false);
     }
@@ -38,28 +59,166 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
   const handleAdminLogin = async (e) => {
     e.preventDefault();
     if (!adminPin.trim()) {
-      toast.error("Please enter admin PIN");
+      toast.error(retroMode ? "ENTER PIN!" : "Please enter admin PIN");
       return;
     }
 
     setLoading(true);
+    if (retroMode) {
+      setShowGlove(true);
+    }
+
     try {
       await axios.post(`${API}/admin/login`, {
         pin: adminPin.trim()
       });
-      toast.success("Admin access granted");
-      onAdminLogin();
+      
+      if (retroMode) {
+        setTimeout(() => {
+          toast.success("CHAMPION ACCESS!");
+          onAdminLogin();
+        }, 600);
+      } else {
+        toast.success("Admin access granted");
+        onAdminLogin();
+      }
     } catch (error) {
-      toast.error("Invalid PIN");
+      setShowGlove(false);
+      toast.error(retroMode ? "TKO! WRONG PIN!" : "Invalid PIN");
     } finally {
       setLoading(false);
     }
   };
 
+  // Retro Mode Layout
+  if (retroMode) {
+    return (
+      <div className="retro-mode retro-bg min-h-screen flex items-center justify-center p-6">
+        <div className="w-full max-w-lg animate-fadeIn relative z-20">
+          
+          {/* Boxing Glove Animation on Login */}
+          {showGlove && (
+            <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/80">
+              <div className="retro-glove text-center">
+                <div className="text-8xl mb-4">🥊</div>
+                <div className="retro-title text-2xl">FIGHT!</div>
+              </div>
+            </div>
+          )}
+
+          {/* Retro Toggle */}
+          <div className="absolute top-4 right-4 z-30">
+            <button
+              onClick={() => setRetroMode(false)}
+              className="text-[10px] text-gray-500 hover:text-white border border-gray-700 px-2 py-1 rounded"
+            >
+              CLASSIC MODE
+            </button>
+          </div>
+
+          {/* Title */}
+          <div className="text-center mb-8">
+            <div className="text-6xl mb-4">🥊</div>
+            <h1 className="retro-title text-xl md:text-2xl mb-2">IDENTITY OPS</h1>
+            <h2 className="retro-subtitle text-sm md:text-base">PTO CHAMPIONSHIP</h2>
+            <p className="text-gray-500 text-[8px] mt-4 retro-blink">
+              {isAdminMode ? "ENTER PIN TO CONTINUE" : "ENTER YOUR NAME"}
+            </p>
+          </div>
+
+          {/* Retro Card */}
+          <div className="retro-card p-6 rounded-none">
+            {isAdminMode ? (
+              <form onSubmit={handleAdminLogin} className="space-y-6">
+                <div>
+                  <label className="text-[#ffcc00] text-[10px] block mb-2">COACH PIN</label>
+                  <Input
+                    data-testid="admin-pin-input"
+                    type="password"
+                    placeholder="****"
+                    value={adminPin}
+                    onChange={(e) => setAdminPin(e.target.value)}
+                    className="retro-input h-12 rounded-none text-center"
+                    autoComplete="off"
+                  />
+                </div>
+                <Button
+                  data-testid="admin-login-btn"
+                  type="submit"
+                  disabled={loading}
+                  className="retro-btn w-full h-14 rounded-none text-[10px]"
+                >
+                  {loading ? "..." : "START"}
+                </Button>
+              </form>
+            ) : (
+              <form onSubmit={handleEmployeeLogin} className="space-y-6">
+                <div>
+                  <label className="text-[#ffcc00] text-[10px] block mb-2">FIGHTER NAME</label>
+                  <Input
+                    data-testid="first-name-input"
+                    type="text"
+                    placeholder="ENTER NAME"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value.toUpperCase())}
+                    className="retro-input h-12 rounded-none text-center uppercase"
+                    autoComplete="off"
+                  />
+                </div>
+                <Button
+                  data-testid="employee-login-btn"
+                  type="submit"
+                  disabled={loading}
+                  className="retro-btn w-full h-14 rounded-none text-[10px]"
+                >
+                  {loading ? "..." : "START"}
+                </Button>
+              </form>
+            )}
+
+            <div className="mt-6 pt-4 border-t-2 border-[#333]">
+              <button
+                data-testid="toggle-admin-mode"
+                type="button"
+                onClick={() => {
+                  setIsAdminMode(!isAdminMode);
+                  setFirstName("");
+                  setAdminPin("");
+                }}
+                className="w-full text-center text-[8px] text-[#888] hover:text-[#ffcc00]"
+              >
+                {isAdminMode ? "← BACK TO RING" : "COACH ACCESS →"}
+              </button>
+            </div>
+          </div>
+
+          {/* Footer */}
+          <p className="text-center text-[8px] text-gray-600 mt-6">
+            © 2026 NBCUNIVERSAL
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Classic Mode Layout (Original)
   return (
     <div className="login-bg min-h-screen">
       <div className="login-overlay min-h-screen flex items-center justify-center p-6">
         <div className="w-full max-w-md animate-fadeIn">
+          
+          {/* Retro Toggle */}
+          <div className="absolute top-4 right-4">
+            <button
+              onClick={() => setRetroMode(true)}
+              className="flex items-center gap-2 text-xs text-gray-500 hover:text-[#38bdf8] transition-colors"
+              title="Enable Retro Mode"
+            >
+              <Gamepad2 className="w-4 h-4" />
+              <span>Retro Mode</span>
+            </button>
+          </div>
+
           {/* Logo/Brand */}
           <div className="text-center mb-10">
             <img 
