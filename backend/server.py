@@ -29,7 +29,7 @@ api_router = APIRouter(prefix="/api")
 # Configuration
 ADMIN_PIN = os.environ.get('ADMIN_PIN', '1234')
 ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'kristopher.muniz@nbcuni.com')
-SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'Identity Ops PTO <onboarding@resend.dev>')
 resend.api_key = os.environ.get('RESEND_API_KEY', '')
 
 # Employee list with PTO balances
