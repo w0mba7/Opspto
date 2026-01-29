@@ -581,6 +581,9 @@ async def update_employee_balance(employee_id: str, update: EmployeeBalanceUpdat
         update_fields["caregiving_balance"] = update.caregiving_balance
     if update.bereavement_balance is not None:
         update_fields["bereavement_balance"] = update.bereavement_balance
+    if update.email is not None:
+        # Allow empty string to clear email, or set new email
+        update_fields["email"] = update.email if update.email else None
     
     if update_fields:
         await db.employees.update_one(
@@ -588,7 +591,7 @@ async def update_employee_balance(employee_id: str, update: EmployeeBalanceUpdat
             {"$set": update_fields}
         )
     
-    return {"success": True, "message": "Balance updated"}
+    return {"success": True, "message": "Employee updated"}
 
 # Year-end carry-over (up to 5 vacation days)
 @api_router.post("/admin/year-end-reset")
