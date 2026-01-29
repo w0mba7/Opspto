@@ -38,9 +38,7 @@ import {
   Flower2,
   CalendarPlus,
   RotateCcw,
-  ChevronLeft,
-  ChevronRight,
-  Eye
+  AlertTriangle
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
