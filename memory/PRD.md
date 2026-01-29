@@ -82,6 +82,10 @@ Alex C, Dino M, Grant T, Kris E, Leon B, Nicole B, Rob B, Sam T
 - [x] NBCUniversal logo branding on login and dashboard (January 2026)
 - [x] Admin conflict detection: "Also off" warning shows who has overlapping PTO when approving requests (January 29, 2026)
 - [x] Removed complex calendar overview from admin panel in favor of simpler conflict display (January 29, 2026)
+- [x] Employee email management: Admin can add/edit employee emails for notifications (January 29, 2026)
+- [x] Individual employee notifications: Employees receive emails when their PTO is approved/rejected (January 29, 2026)
+- [x] Custom email sender name: "Identity Ops PTO" instead of generic "onboarding" (January 29, 2026)
+- [x] robots.txt and noindex meta tag: Site hidden from search engines (January 29, 2026)
 
 ## Tech Stack
 - Frontend: React + Tailwind CSS + Shadcn/UI
