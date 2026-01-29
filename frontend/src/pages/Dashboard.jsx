@@ -424,7 +424,7 @@ export default function Dashboard({ user, onLogout }) {
             </CardContent>
           </Card>
         </div>
-        )}
+        ))}
 
         {/* Coverage Warning */}
         {Object.keys(coverageWarnings).length > 0 && (
