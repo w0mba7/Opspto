@@ -401,6 +401,139 @@ export default function AdminDashboard({ onLogout }) {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Calendar Preview - Collapsible on mobile */}
+          <div className="lg:col-span-3 mb-2">
+            <Card className="bg-[#0f172a] border-[#1e293b]">
+              <CardHeader className="border-b border-[#1e293b] py-2 px-4">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base font-['Outfit'] text-white flex items-center gap-2">
+                    <Eye className="w-4 h-4 text-[#38bdf8]" />
+                    Calendar Overview
+                  </CardTitle>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowCalendarPreview(!showCalendarPreview)}
+                    className="text-[#64748b] hover:text-white text-xs"
+                  >
+                    {showCalendarPreview ? 'Hide' : 'Show'}
+                  </Button>
+                </div>
+              </CardHeader>
+              {showCalendarPreview && (
+                <CardContent className="p-3">
+                  {/* Month Navigation */}
+                  <div className="flex items-center justify-center gap-3 mb-3">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setCalendarMonth(subMonths(calendarMonth, 1))}
+                      className="text-[#94a3b8] hover:text-white hover:bg-[#1e293b] h-7 w-7"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </Button>
+                    <span className="text-white font-semibold min-w-[120px] text-center text-sm">
+                      {format(calendarMonth, "MMMM yyyy")}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setCalendarMonth(addMonths(calendarMonth, 1))}
+                      className="text-[#94a3b8] hover:text-white hover:bg-[#1e293b] h-7 w-7"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  
+                  {/* Mini Calendar Grid */}
+                  <div className="grid grid-cols-7 gap-0.5 text-center">
+                    {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, i) => (
+                      <div key={i} className="text-[10px] text-[#64748b] font-medium py-1">{day}</div>
+                    ))}
+                    {(() => {
+                      const monthStart = startOfMonth(calendarMonth);
+                      const monthEnd = endOfMonth(calendarMonth);
+                      const startDate = startOfWeek(monthStart);
+                      const endDate = endOfWeek(monthEnd);
+                      const days = eachDayOfInterval({ start: startDate, end: endDate });
+                      
+                      return days.map((day, i) => {
+                        const dateStr = format(day, "yyyy-MM-dd");
+                        const isCurrentMonth = isSameMonth(day, calendarMonth);
+                        const isToday = format(day, "yyyy-MM-dd") === format(new Date(), "yyyy-MM-dd");
+                        
+                        // Find all PTO for this day
+                        const dayRequests = allRequests.filter(r => 
+                          r.dates.includes(dateStr) && r.status !== "rejected"
+                        );
+                        
+                        // Check if it's a holiday
+                        const holiday = companyHolidays.find(h => h.date === dateStr);
+                        
+                        // Get pending requests for this day
+                        const pendingOnDay = dayRequests.filter(r => r.status === "pending");
+                        const approvedOnDay = dayRequests.filter(r => r.status === "approved");
+                        
+                        return (
+                          <div
+                            key={i}
+                            className={`
+                              relative p-0.5 min-h-[28px] sm:min-h-[36px] rounded text-[10px] sm:text-xs
+                              ${!isCurrentMonth ? 'text-[#334155]' : 'text-white'}
+                              ${isToday ? 'ring-1 ring-[#38bdf8]' : ''}
+                              ${holiday ? 'bg-red-900/30' : ''}
+                              ${pendingOnDay.length > 0 ? 'bg-yellow-900/30' : ''}
+                              ${approvedOnDay.length > 0 && !pendingOnDay.length ? 'bg-emerald-900/20' : ''}
+                            `}
+                            title={holiday ? holiday.name : dayRequests.map(r => `${r.employee_name} (${r.pto_type})`).join(', ')}
+                          >
+                            <span className="block">{format(day, "d")}</span>
+                            {isCurrentMonth && dayRequests.length > 0 && (
+                              <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
+                                {dayRequests.slice(0, 3).map((r, idx) => (
+                                  <div
+                                    key={idx}
+                                    className={`w-1.5 h-1.5 rounded-full ${r.status === 'pending' ? 'ring-1 ring-yellow-400' : ''}`}
+                                    style={{ backgroundColor: PTO_CONFIG[r.pto_type]?.color || '#64748b' }}
+                                  />
+                                ))}
+                                {dayRequests.length > 3 && (
+                                  <span className="text-[8px] text-[#64748b]">+{dayRequests.length - 3}</span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      });
+                    })()}
+                  </div>
+                  
+                  {/* Legend */}
+                  <div className="flex flex-wrap gap-3 mt-3 pt-3 border-t border-[#1e293b] text-[10px]">
+                    <div className="flex items-center gap-1">
+                      <div className="w-2 h-2 rounded-full bg-yellow-900/50 ring-1 ring-yellow-400" />
+                      <span className="text-[#94a3b8]">Pending</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <div className="w-2 h-2 rounded-full bg-emerald-900/50" />
+                      <span className="text-[#94a3b8]">Approved</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <div className="w-2 h-2 rounded-full bg-red-900/50" />
+                      <span className="text-[#94a3b8]">Holiday</span>
+                    </div>
+                    {Object.entries(PTO_CONFIG).map(([key, config]) => (
+                      <div key={key} className="flex items-center gap-1">
+                        <div className="w-2 h-2 rounded-full" style={{ backgroundColor: config.color }} />
+                        <span className="text-[#94a3b8]">{config.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              )}
+            </Card>
+          </div>
+
           <div className="lg:col-span-2 space-y-6">
             {/* Pending Requests */}
             <Card className="bg-[#0f172a] border-[#1e293b]" data-testid="pending-requests-card">
