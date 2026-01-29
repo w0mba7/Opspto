@@ -175,6 +175,30 @@ class RetroSoundFX {
     osc.stop(now + 0.5);
   }
 
+  // Hit sound - for selecting dates (can overlap)
+  playHit() {
+    if (!this.enabled) return;
+    const audio = new Audio('/hit.mp3');
+    audio.volume = this.masterVolume;
+    audio.play().catch(e => console.log('Hit sound failed:', e));
+  }
+
+  // Miss sound - for deselecting dates
+  playMiss() {
+    if (!this.enabled) return;
+    const audio = new Audio('/miss.mp3');
+    audio.volume = this.masterVolume;
+    audio.play().catch(e => console.log('Miss sound failed:', e));
+  }
+
+  // Big hit sound - for submitting time off
+  playBigHit() {
+    if (!this.enabled) return;
+    const audio = new Audio('/bighit.mp3');
+    audio.volume = this.masterVolume;
+    audio.play().catch(e => console.log('Big hit sound failed:', e));
+  }
+
   // Play MP3 background music
   startBgMusic(track = 'intro', loop = false) {
     if (!this.enabled) return;
