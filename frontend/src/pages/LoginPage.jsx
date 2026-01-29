@@ -383,13 +383,6 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
                     {loading ? "Logging in..." : "View Calendar"}
                     <ArrowRight className="ml-2 w-4 h-4" />
                   </Button>
-                  <button
-                    type="button"
-                    onClick={handleGuestLogin}
-                    className="w-full text-center text-sm text-[#64748b] hover:text-[#94a3b8] transition-colors"
-                  >
-                    Continue as Guest (View Only)
-                  </button>
                 </form>
               )}
 
