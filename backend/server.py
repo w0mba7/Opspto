@@ -212,7 +212,10 @@ async def notify_admin_auto_approved(request: dict):
     """
     await send_email_async(ADMIN_EMAIL, subject, html)
 
-async def notify_employee_approved(employee_name: str, request: dict):
+async def notify_employee_approved(employee_email: Optional[str], employee_name: str, request: dict):
+    if not employee_email:
+        logging.info(f"No email configured for {employee_name}, skipping approval notification")
+        return
     subject = f"✅ Your PTO Request Has Been Approved"
     html = f"""
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -226,10 +229,12 @@ async def notify_employee_approved(employee_name: str, request: dict):
         <p style="color: #666;">Enjoy your time off!</p>
     </div>
     """
-    # In production, would send to employee's email
-    await send_email_async(ADMIN_EMAIL, subject, html)
+    await send_email_async(employee_email, subject, html)
 
-async def notify_employee_rejected(employee_name: str, request: dict):
+async def notify_employee_rejected(employee_email: Optional[str], employee_name: str, request: dict):
+    if not employee_email:
+        logging.info(f"No email configured for {employee_name}, skipping rejection notification")
+        return
     subject = f"❌ Your PTO Request Has Been Declined"
     html = f"""
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -243,7 +248,7 @@ async def notify_employee_rejected(employee_name: str, request: dict):
         <p style="color: #666;">Please speak with your manager if you have questions.</p>
     </div>
     """
-    await send_email_async(ADMIN_EMAIL, subject, html)
+    await send_email_async(employee_email, subject, html)
 
 # Initialize data on startup
 @app.on_event("startup")
