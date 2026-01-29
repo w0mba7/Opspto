@@ -702,13 +702,17 @@ export default function AdminDashboard({ onLogout }) {
                               vacation: emp.vacation_balance,
                               mydays: emp.mydays_balance,
                               caregiving: emp.caregiving_balance,
-                              bereavement: emp.bereavement_balance
+                              bereavement: emp.bereavement_balance,
+                              email: emp.email || ""
                             });
                             setEditBalanceModal(true);
                           }}
                         >
                           <td>
-                            <span className="text-white font-medium text-sm">{emp.name}</span>
+                            <div>
+                              <span className="text-white font-medium text-sm">{emp.name}</span>
+                              {emp.email && <p className="text-[10px] text-[#64748b] truncate max-w-[100px]">{emp.email}</p>}
+                            </div>
                           </td>
                           <td className="text-center">
                             <span className="text-[#22d3ee] font-semibold text-sm">{formatBalance(emp.vacation_balance)}</span>
