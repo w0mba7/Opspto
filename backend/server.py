@@ -126,6 +126,7 @@ class EmployeeBalanceUpdate(BaseModel):
     mydays_balance: Optional[float] = None
     caregiving_balance: Optional[float] = None
     bereavement_balance: Optional[float] = None
+    email: Optional[str] = None
 
 class AdminPTOCreate(BaseModel):
     employee_id: str
