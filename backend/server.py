@@ -76,6 +76,7 @@ class Employee(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str
     first_name: str
+    email: Optional[str] = None
     vacation_balance: float = DEFAULT_PTO["vacation"]
     mydays_balance: float = DEFAULT_PTO["mydays"]
     caregiving_balance: float = DEFAULT_PTO["caregiving"]
