@@ -70,7 +70,7 @@ export default function AdminDashboard({ onLogout }) {
   const [editPtoModal, setEditPtoModal] = useState(false);
   const [editPto, setEditPto] = useState({ request: null, dates: "", pto_type: "vacation", is_half_day: false });
   const [editBalanceModal, setEditBalanceModal] = useState(false);
-  const [editBalance, setEditBalance] = useState({ employee: null, vacation: 0, mydays: 0, caregiving: 0, bereavement: 0 });
+  const [editBalance, setEditBalance] = useState({ employee: null, vacation: 0, mydays: 0, caregiving: 0, bereavement: 0, email: "" });
   const [yearEndDialog, setYearEndDialog] = useState(false);
 
   const fetchData = useCallback(async () => {
