@@ -75,6 +75,14 @@ Alex C, Dino M, Grant T, Kris E, Leon B, Nicole B, Rob B, Sam T
 - [x] Mobile-responsive design
 - [x] Fixed: No email notifications for auto-approved requests (January 15, 2026)
 
+### Phase 3 - UX Enhancements
+- [x] Guest login (read-only calendar access) (January 2026)
+- [x] "Retro Mode" theme (Mike Tyson's Punch-Out!! inspired) with toggle on login (January 2026)
+- [x] Custom Open Graph meta tags for link previews (January 2026)
+- [x] NBCUniversal logo branding on login and dashboard (January 2026)
+- [x] Admin conflict detection: "Also off" warning shows who has overlapping PTO when approving requests (January 29, 2026)
+- [x] Removed complex calendar overview from admin panel in favor of simpler conflict display (January 29, 2026)
+
 ## Tech Stack
 - Frontend: React + Tailwind CSS + Shadcn/UI
 - Backend: FastAPI (Python)
