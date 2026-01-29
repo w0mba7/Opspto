@@ -286,6 +286,24 @@ export default function AdminDashboard({ onLogout }) {
 
   const autoApprovedCount = allRequests.filter(r => r.auto_approved).length;
 
+  // Find who else is off on any of the given dates (for conflict detection)
+  const getConflicts = (requestId, dates) => {
+    const conflicts = [];
+    allRequests.forEach(r => {
+      if (r.id === requestId || r.status === "rejected") return;
+      const overlappingDates = r.dates.filter(d => dates.includes(d));
+      if (overlappingDates.length > 0) {
+        conflicts.push({
+          name: r.employee_name,
+          type: r.pto_type,
+          status: r.status,
+          dates: overlappingDates
+        });
+      }
+    });
+    return conflicts;
+  };
+
   return (
     <div className="min-h-screen bg-[#020617]" data-testid="admin-dashboard">
       {/* Header */}
