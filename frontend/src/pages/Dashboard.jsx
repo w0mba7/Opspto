@@ -174,11 +174,23 @@ export default function Dashboard({ user, onLogout }) {
     if (isHoliday) {
       const holiday = companyHolidays.find(bd => bd.date === dateStr);
       toast.error(`${holiday.name} - Company Holiday`);
+      if (retroMode) retroSound.playMiss();
       return;
     }
     
     setSelectedDates(prev => {
-      if (prev.includes(dateStr)) {
+      const isDeselecting = prev.includes(dateStr);
+      
+      // Play sounds in retro mode
+      if (retroMode) {
+        if (isDeselecting) {
+          retroSound.playMiss();
+        } else {
+          retroSound.playHit();
+        }
+      }
+      
+      if (isDeselecting) {
         return prev.filter(d => d !== dateStr);
       }
       return [...prev, dateStr].sort();
