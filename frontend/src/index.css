@@ -139,10 +139,18 @@
     animation: fadeIn 0.3s ease-out forwards;
 }
 
-/* Stagger children animation */
+/* Stagger children animation - with fallback visibility */
 .stagger-children > * {
-    opacity: 0;
+    opacity: 1; /* Fallback: visible by default */
     animation: fadeIn 0.3s ease-out forwards;
+}
+
+/* Only hide initially if animations are supported and running */
+@media (prefers-reduced-motion: no-preference) {
+    .stagger-children > * {
+        opacity: 0;
+        animation: fadeIn 0.3s ease-out forwards;
+    }
 }
 
 .stagger-children > *:nth-child(1) { animation-delay: 0.05s; }
