@@ -328,8 +328,17 @@ export default function Dashboard({ user, onLogout }) {
       </header>
 
       <main className={`max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 ${retroMode ? 'relative z-20' : ''}`}>
-        {/* Compact Balance Cards - Retro styled as health bars */}
-        {retroMode ? (
+        {/* Guest Banner */}
+        {user.isGuest && (
+          <div className={`mb-4 p-3 rounded text-center ${retroMode ? 'retro-card' : 'bg-[#1e293b] border border-[#38bdf8]'}`}>
+            <p className={`text-sm ${retroMode ? 'text-[#00FFCC]' : 'text-[#94a3b8]'}`}>
+              {retroMode ? '👁 SPECTATOR MODE - VIEW ONLY' : '👁 Viewing as Guest - Calendar is read-only'}
+            </p>
+          </div>
+        )}
+        
+        {/* Compact Balance Cards - Hidden for guests */}
+        {!user.isGuest && (retroMode ? (
           <div className="grid grid-cols-3 gap-3 mb-4">
             <div className="retro-card p-3 rounded-sm">
               <p className="text-[8px] text-[#FFCC00] mb-1">VACATION</p>
