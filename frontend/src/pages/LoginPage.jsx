@@ -50,6 +50,41 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
       return;
     }
 
+    // Check for guest login
+    if (firstName.trim().toLowerCase() === 'guest') {
+      if (retroMode) {
+        await retroSound.unlock();
+        retroSound.playStart();
+        setShowGlove(true);
+        setTimeout(() => {
+          toast.success("SPECTATOR MODE!");
+          onLogin({ 
+            id: 'guest', 
+            name: 'Guest', 
+            first_name: 'Guest',
+            isGuest: true,
+            vacation_balance: 0,
+            mydays_balance: 0,
+            caregiving_balance: 0,
+            bereavement_balance: 0
+          });
+        }, 500);
+      } else {
+        toast.success("Welcome, Guest!");
+        onLogin({ 
+          id: 'guest', 
+          name: 'Guest', 
+          first_name: 'Guest',
+          isGuest: true,
+          vacation_balance: 0,
+          mydays_balance: 0,
+          caregiving_balance: 0,
+          bereavement_balance: 0
+        });
+      }
+      return;
+    }
+
     // Unlock audio on user interaction
     if (retroMode) {
       await retroSound.unlock();
@@ -85,39 +120,6 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
       toast.error(retroMode ? "TKO! NOT FOUND!" : message);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleGuestLogin = async () => {
-    if (retroMode) {
-      await retroSound.unlock();
-      retroSound.playStart();
-      setShowGlove(true);
-      setTimeout(() => {
-        toast.success(retroMode ? "SPECTATOR MODE!" : "Welcome, Guest!");
-        onLogin({ 
-          id: 'guest', 
-          name: 'Guest', 
-          first_name: 'Guest',
-          isGuest: true,
-          vacation_balance: 0,
-          mydays_balance: 0,
-          caregiving_balance: 0,
-          bereavement_balance: 0
-        });
-      }, 500);
-    } else {
-      toast.success("Welcome, Guest!");
-      onLogin({ 
-        id: 'guest', 
-        name: 'Guest', 
-        first_name: 'Guest',
-        isGuest: true,
-        vacation_balance: 0,
-        mydays_balance: 0,
-        caregiving_balance: 0,
-        bereavement_balance: 0
-      });
     }
   };;
       if (retroMode) {
