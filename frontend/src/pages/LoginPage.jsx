@@ -121,15 +121,6 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
     } finally {
       setLoading(false);
     }
-  };;
-      if (retroMode) {
-        retroSound.playError();
-      }
-      const message = error.response?.data?.detail || "Employee not found";
-      toast.error(retroMode ? "TKO! NOT FOUND!" : message);
-    } finally {
-      setLoading(false);
-    }
   };
 
   const handleAdminLogin = async (e) => {
