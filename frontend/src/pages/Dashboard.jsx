@@ -486,15 +486,17 @@ export default function Dashboard({ user, onLogout }) {
                     </Button>
                   </>
                 )}
-                <Button
-                  data-testid="request-time-off-btn"
-                  onClick={() => setShowRequestModal(true)}
-                  disabled={selectedDates.length === 0}
-                  size="sm"
-                  className={`${retroMode ? 'retro-btn text-[10px] h-8 px-3' : 'bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#020617] font-semibold btn-glow'} h-8`}
-                >
-                  {retroMode ? 'REQUEST' : 'Request Time Off'}
-                </Button>
+                {!user.isGuest && (
+                  <Button
+                    data-testid="request-time-off-btn"
+                    onClick={() => setShowRequestModal(true)}
+                    disabled={selectedDates.length === 0}
+                    size="sm"
+                    className={`${retroMode ? 'retro-btn text-[10px] h-8 px-3' : 'bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#020617] font-semibold btn-glow'} h-8`}
+                  >
+                    {retroMode ? 'REQUEST' : 'Request Time Off'}
+                  </Button>
+                )}
               </div>
             </div>
           </div>
