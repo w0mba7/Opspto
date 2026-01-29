@@ -266,13 +266,6 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
                 >
                   {loading ? "..." : "★ START ★"}
                 </Button>
-                <button
-                  type="button"
-                  onClick={handleGuestLogin}
-                  className="retro-link w-full text-center text-[10px] mt-2"
-                >
-                  👁 SPECTATOR MODE
-                </button>
               </form>
             )}
 
