@@ -436,74 +436,78 @@ export default function AdminDashboard({ onLogout }) {
                     <p className="text-sm">All caught up!</p>
                   </div>
                 ) : (
-                  <ScrollArea className="max-h-[300px]">
-                    <table className="admin-table">
-                      <thead className="hidden md:table-header-group">
-                        <tr>
-                          <th>Employee</th>
-                          <th>Type</th>
-                          <th>Dates</th>
-                          <th>Days</th>
-                          <th className="text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {pendingRequests.map(request => {
-                          const config = PTO_CONFIG[request.pto_type];
-                          const Icon = config?.icon || Calendar;
-                          return (
-                            <tr key={request.id} data-testid={`pending-request-${request.id}`} className="md:table-row flex flex-col md:flex-row border-b border-[#1e293b] md:border-0 py-3 md:py-0">
-                              <td className="md:table-cell flex justify-between items-center md:block py-1 md:py-3">
-                                <span className="text-[#64748b] text-xs md:hidden">Employee</span>
-                                <span className="text-white font-medium text-sm">{request.employee_name}</span>
-                              </td>
-                              <td className="md:table-cell flex justify-between items-center md:block py-1 md:py-3">
-                                <span className="text-[#64748b] text-xs md:hidden">Type</span>
-                                <div className="flex items-center gap-1.5">
-                                  <Icon className="w-3.5 h-3.5" style={{ color: config?.color }} />
-                                  <span className="text-sm" style={{ color: config?.color }}>{config?.label}</span>
+                                  <ScrollArea className="max-h-[400px]">
+                    <div className="divide-y divide-[#1e293b]">
+                      {pendingRequests.map(request => {
+                        const config = PTO_CONFIG[request.pto_type];
+                        const Icon = config?.icon || Calendar;
+                        const conflicts = getConflicts(request.id, request.dates);
+                        return (
+                          <div key={request.id} data-testid={`pending-request-${request.id}`} className="p-4 space-y-3">
+                            {/* Request Info */}
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                              <div className="flex-1 space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-white font-medium">{request.employee_name}</span>
+                                  <div className="flex items-center gap-1">
+                                    <Icon className="w-3.5 h-3.5" style={{ color: config?.color }} />
+                                    <span className="text-sm" style={{ color: config?.color }}>{config?.label}</span>
+                                  </div>
                                 </div>
-                              </td>
-                              <td className="md:table-cell flex justify-between items-center md:block py-1 md:py-3">
-                                <span className="text-[#64748b] text-xs md:hidden">Dates</span>
-                                <span className="text-[#f8fafc] text-sm">{formatDates(request.dates, request.is_half_day)}</span>
-                              </td>
-                              <td className="md:table-cell flex justify-between items-center md:block py-1 md:py-3">
-                                <span className="text-[#64748b] text-xs md:hidden">Days</span>
-                                <span className="text-[#f8fafc] text-sm">{request.dates.length}</span>
-                              </td>
-                              <td className="md:table-cell flex justify-end items-center md:block py-2 md:py-3 md:text-right">
-                                <div className="flex items-center justify-end gap-2">
-                                  <Button
-                                    data-testid={`approve-btn-${request.id}`}
-                                    size="sm"
-                                    onClick={() => setConfirmDialog({ open: true, type: "approve", request })}
-                                    disabled={actionLoading === request.id}
-                                    className="bg-emerald-600 hover:bg-emerald-700 text-white h-8 md:h-7 px-3 md:px-2 text-xs"
-                                  >
-                                    <Check className="w-3.5 h-3.5 md:w-3 md:h-3 md:mr-1" />
-                                    <span className="hidden md:inline">Approve</span>
-                                    <span className="md:hidden ml-1">Approve</span>
-                                  </Button>
-                                  <Button
-                                    data-testid={`reject-btn-${request.id}`}
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => setConfirmDialog({ open: true, type: "reject", request })}
-                                    disabled={actionLoading === request.id}
-                                    className="border-red-500/50 text-red-400 hover:bg-red-500/20 h-8 md:h-7 px-3 md:px-2 text-xs"
-                                  >
-                                    <X className="w-3.5 h-3.5 md:w-3 md:h-3 md:mr-1" />
-                                    <span className="hidden md:inline">Reject</span>
-                                    <span className="md:hidden ml-1">Reject</span>
-                                  </Button>
+                                <p className="text-[#94a3b8] text-sm">
+                                  {formatDates(request.dates, request.is_half_day)}
+                                  <span className="text-[#64748b] ml-2">({request.dates.length} day{request.dates.length > 1 ? 's' : ''})</span>
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Button
+                                  data-testid={`approve-btn-${request.id}`}
+                                  size="sm"
+                                  onClick={() => setConfirmDialog({ open: true, type: "approve", request })}
+                                  disabled={actionLoading === request.id}
+                                  className="bg-emerald-600 hover:bg-emerald-700 text-white h-8 px-3 text-xs"
+                                >
+                                  <Check className="w-3.5 h-3.5 mr-1" />
+                                  Approve
+                                </Button>
+                                <Button
+                                  data-testid={`reject-btn-${request.id}`}
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => setConfirmDialog({ open: true, type: "reject", request })}
+                                  disabled={actionLoading === request.id}
+                                  className="border-red-500/50 text-red-400 hover:bg-red-500/20 h-8 px-3 text-xs"
+                                >
+                                  <X className="w-3.5 h-3.5 mr-1" />
+                                  Reject
+                                </Button>
+                              </div>
+                            </div>
+                            
+                            {/* Conflicts Section */}
+                            {conflicts.length > 0 && (
+                              <div className="bg-amber-500/10 border border-amber-500/30 rounded-md p-2.5" data-testid={`conflicts-${request.id}`}>
+                                <div className="flex items-start gap-2">
+                                  <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+                                  <div className="text-sm">
+                                    <span className="text-amber-400 font-medium">Also off:</span>
+                                    <span className="text-[#f8fafc] ml-1.5">
+                                      {conflicts.map((c, idx) => (
+                                        <span key={idx}>
+                                          {c.name}
+                                          <span className="text-[#64748b]"> ({c.type}{c.status === 'pending' ? ', pending' : ''})</span>
+                                          {idx < conflicts.length - 1 ? ', ' : ''}
+                                        </span>
+                                      ))}
+                                    </span>
+                                  </div>
                                 </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </ScrollArea>
                 )}
               </CardContent>
