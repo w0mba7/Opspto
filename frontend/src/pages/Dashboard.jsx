@@ -204,6 +204,12 @@ export default function Dashboard({ user, onLogout }) {
     }
 
     setLoading(true);
+    
+    // Play big hit sound in retro mode
+    if (retroMode) {
+      retroSound.playBigHit();
+    }
+    
     try {
       const response = await axios.post(`${API}/pto-requests`, {
         employee_id: user.id,
@@ -213,9 +219,9 @@ export default function Dashboard({ user, onLogout }) {
       });
       
       if (response.data.auto_approved) {
-        toast.success("Time off auto-approved! No conflicts detected.");
+        toast.success(retroMode ? "KO! AUTO-APPROVED!" : "Time off auto-approved! No conflicts detected.");
       } else {
-        toast.success("Time off request submitted for approval!");
+        toast.success(retroMode ? "SUBMITTED FOR REVIEW!" : "Time off request submitted for approval!");
       }
       
       setShowRequestModal(false);
@@ -224,7 +230,7 @@ export default function Dashboard({ user, onLogout }) {
       fetchData();
     } catch (error) {
       const message = error.response?.data?.detail || "Failed to submit request";
-      toast.error(message);
+      toast.error(retroMode ? "TKO! " + message.toUpperCase() : message);
     } finally {
       setLoading(false);
     }
