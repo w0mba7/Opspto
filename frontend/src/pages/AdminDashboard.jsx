@@ -74,6 +74,8 @@ export default function AdminDashboard({ onLogout }) {
   const [editBalanceModal, setEditBalanceModal] = useState(false);
   const [editBalance, setEditBalance] = useState({ employee: null, vacation: 0, mydays: 0, caregiving: 0, bereavement: 0 });
   const [yearEndDialog, setYearEndDialog] = useState(false);
+  const [showCalendarPreview, setShowCalendarPreview] = useState(true);
+  const [calendarMonth, setCalendarMonth] = useState(new Date());
 
   const fetchData = useCallback(async () => {
     setLoading(true);
