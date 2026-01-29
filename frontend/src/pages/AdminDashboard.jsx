@@ -783,54 +783,71 @@ export default function AdminDashboard({ onLogout }) {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Edit Balance Modal */}
+      {/* Edit Employee Modal */}
       <Dialog open={editBalanceModal} onOpenChange={setEditBalanceModal}>
         <DialogContent className="bg-[#0f172a] border-[#1e293b] text-white max-w-sm" data-testid="edit-balance-modal">
           <DialogHeader>
             <DialogTitle className="font-['Outfit']">
-              Edit Balances - {editBalance.employee?.name}
+              Edit Employee - {editBalance.employee?.name}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div>
-              <label className="text-sm text-[#94a3b8] mb-1.5 block">Vacation Days</label>
+              <label className="text-sm text-[#94a3b8] mb-1.5 block">Email Address</label>
               <Input
-                type="number"
-                step="0.5"
-                value={editBalance.vacation}
-                onChange={(e) => setEditBalance(prev => ({ ...prev, vacation: e.target.value }))}
-                className="bg-[#1e293b] border-[#334155] text-white"
+                type="email"
+                value={editBalance.email}
+                onChange={(e) => setEditBalance(prev => ({ ...prev, email: e.target.value }))}
+                placeholder="employee@company.com"
+                className="bg-[#1e293b] border-[#334155] text-white placeholder:text-[#64748b]"
+                data-testid="employee-email-input"
               />
+              <p className="text-[10px] text-[#64748b] mt-1">For PTO approval/rejection notifications</p>
             </div>
-            <div>
-              <label className="text-sm text-[#94a3b8] mb-1.5 block">MyDays</label>
-              <Input
-                type="number"
-                step="0.5"
-                value={editBalance.mydays}
-                onChange={(e) => setEditBalance(prev => ({ ...prev, mydays: e.target.value }))}
-                className="bg-[#1e293b] border-[#334155] text-white"
-              />
-            </div>
-            <div>
-              <label className="text-sm text-[#94a3b8] mb-1.5 block">Caregiving Days</label>
-              <Input
-                type="number"
-                step="0.5"
-                value={editBalance.caregiving}
-                onChange={(e) => setEditBalance(prev => ({ ...prev, caregiving: e.target.value }))}
-                className="bg-[#1e293b] border-[#334155] text-white"
-              />
-            </div>
-            <div>
-              <label className="text-sm text-[#94a3b8] mb-1.5 block">Bereavement Days</label>
-              <Input
-                type="number"
-                step="0.5"
-                value={editBalance.bereavement}
-                onChange={(e) => setEditBalance(prev => ({ ...prev, bereavement: e.target.value }))}
-                className="bg-[#1e293b] border-[#334155] text-white"
-              />
+            <div className="border-t border-[#1e293b] pt-4">
+              <p className="text-xs text-[#64748b] mb-3">PTO Balances</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-[#94a3b8] mb-1 block">Vacation</label>
+                  <Input
+                    type="number"
+                    step="0.5"
+                    value={editBalance.vacation}
+                    onChange={(e) => setEditBalance(prev => ({ ...prev, vacation: e.target.value }))}
+                    className="bg-[#1e293b] border-[#334155] text-white h-8 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-[#94a3b8] mb-1 block">MyDays</label>
+                  <Input
+                    type="number"
+                    step="0.5"
+                    value={editBalance.mydays}
+                    onChange={(e) => setEditBalance(prev => ({ ...prev, mydays: e.target.value }))}
+                    className="bg-[#1e293b] border-[#334155] text-white h-8 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-[#94a3b8] mb-1 block">Caregiving</label>
+                  <Input
+                    type="number"
+                    step="0.5"
+                    value={editBalance.caregiving}
+                    onChange={(e) => setEditBalance(prev => ({ ...prev, caregiving: e.target.value }))}
+                    className="bg-[#1e293b] border-[#334155] text-white h-8 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-[#94a3b8] mb-1 block">Bereavement</label>
+                  <Input
+                    type="number"
+                    step="0.5"
+                    value={editBalance.bereavement}
+                    onChange={(e) => setEditBalance(prev => ({ ...prev, bereavement: e.target.value }))}
+                    className="bg-[#1e293b] border-[#334155] text-white h-8 text-sm"
+                  />
+                </div>
+              </div>
             </div>
           </div>
           <DialogFooter>
