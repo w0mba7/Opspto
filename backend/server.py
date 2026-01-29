@@ -86,6 +86,7 @@ class EmployeeResponse(BaseModel):
     id: str
     name: str
     first_name: str
+    email: Optional[str] = None
     vacation_balance: float
     mydays_balance: float
     caregiving_balance: float
