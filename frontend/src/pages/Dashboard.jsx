@@ -115,22 +115,35 @@ export default function Dashboard({ user, onLogout }) {
 
   const fetchData = useCallback(async () => {
     try {
-      const [requestsRes, employeesRes, userRes, holidaysRes, myRequestsRes] = await Promise.all([
-        axios.get(`${API}/pto-requests`),
-        axios.get(`${API}/employees`),
-        axios.get(`${API}/employees/${user.id}`),
-        axios.get(`${API}/company-holidays`),
-        axios.get(`${API}/pto-requests/employee/${user.id}`)
-      ]);
-      setPtoRequests(requestsRes.data);
-      setEmployees(employeesRes.data);
-      setCurrentUser(userRes.data);
-      setCompanyHolidays(holidaysRes.data);
-      setMyRequests(myRequestsRes.data.filter(r => r.status !== "rejected"));
+      // For guest users, only fetch public data
+      if (user.isGuest) {
+        const [requestsRes, employeesRes, holidaysRes] = await Promise.all([
+          axios.get(`${API}/pto-requests`),
+          axios.get(`${API}/employees`),
+          axios.get(`${API}/company-holidays`)
+        ]);
+        setPtoRequests(requestsRes.data);
+        setEmployees(employeesRes.data);
+        setCompanyHolidays(holidaysRes.data);
+        setMyRequests([]);
+      } else {
+        const [requestsRes, employeesRes, userRes, holidaysRes, myRequestsRes] = await Promise.all([
+          axios.get(`${API}/pto-requests`),
+          axios.get(`${API}/employees`),
+          axios.get(`${API}/employees/${user.id}`),
+          axios.get(`${API}/company-holidays`),
+          axios.get(`${API}/pto-requests/employee/${user.id}`)
+        ]);
+        setPtoRequests(requestsRes.data);
+        setEmployees(employeesRes.data);
+        setCurrentUser(userRes.data);
+        setCompanyHolidays(holidaysRes.data);
+        setMyRequests(myRequestsRes.data.filter(r => r.status !== "rejected"));
+      }
     } catch (error) {
       toast.error("Failed to load data");
     }
-  }, [user.id]);
+  }, [user.id, user.isGuest]);
 
   useEffect(() => {
     fetchData();
