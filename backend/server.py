@@ -275,6 +275,20 @@ async def shutdown_db_client():
 @api_router.post("/login")
 async def login(request: LoginRequest):
     first_name = request.first_name.strip().lower()
+    
+    # Handle guest login
+    if first_name == "guest":
+        return {
+            "id": "guest",
+            "name": "Guest",
+            "first_name": "Guest",
+            "isGuest": True,
+            "vacation_balance": 0,
+            "mydays_balance": 0,
+            "caregiving_balance": 0,
+            "bereavement_balance": 0
+        }
+    
     employee = await db.employees.find_one(
         {"first_name": {"$regex": f"^{first_name}$", "$options": "i"}},
         {"_id": 0}
