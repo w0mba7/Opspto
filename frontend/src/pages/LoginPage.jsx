@@ -50,41 +50,6 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
       return;
     }
 
-    // Check for guest login
-    if (firstName.trim().toLowerCase() === 'guest') {
-      if (retroMode) {
-        await retroSound.unlock();
-        retroSound.playStart();
-        setShowGlove(true);
-        setTimeout(() => {
-          toast.success("SPECTATOR MODE!");
-          onLogin({ 
-            id: 'guest', 
-            name: 'Guest', 
-            first_name: 'Guest',
-            isGuest: true,
-            vacation_balance: 0,
-            mydays_balance: 0,
-            caregiving_balance: 0,
-            bereavement_balance: 0
-          });
-        }, 500);
-      } else {
-        toast.success("Welcome, Guest!");
-        onLogin({ 
-          id: 'guest', 
-          name: 'Guest', 
-          first_name: 'Guest',
-          isGuest: true,
-          vacation_balance: 0,
-          mydays_balance: 0,
-          caregiving_balance: 0,
-          bereavement_balance: 0
-        });
-      }
-      return;
-    }
-
     // Unlock audio on user interaction
     if (retroMode) {
       await retroSound.unlock();
@@ -104,11 +69,13 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
       if (retroMode) {
         setTimeout(() => {
           retroSound.playPunch();
-          toast.success(`FIGHT! ${response.data.name.toUpperCase()}!`);
+          const msg = response.data.isGuest ? "SPECTATOR MODE!" : `FIGHT! ${response.data.name.toUpperCase()}!`;
+          toast.success(msg);
           onLogin(response.data);
         }, 500);
       } else {
-        toast.success(`Welcome, ${response.data.name}!`);
+        const msg = response.data.isGuest ? "Welcome, Guest!" : `Welcome, ${response.data.name}!`;
+        toast.success(msg);
         onLogin(response.data);
       }
     } catch (error) {
