@@ -522,8 +522,12 @@ async def reject_pto_request(request_id: str):
         {"$set": {"status": "rejected"}}
     )
     
-    # Send notification
-    asyncio.create_task(notify_employee_rejected(pto_request["employee_name"], pto_request))
+    # Get employee email for notification
+    employee = await db.employees.find_one({"id": pto_request["employee_id"]}, {"_id": 0})
+    employee_email = employee.get("email") if employee else None
+    
+    # Send notification to employee
+    asyncio.create_task(notify_employee_rejected(employee_email, pto_request["employee_name"], pto_request))
     
     return {"success": True, "message": "Request rejected"}
 
