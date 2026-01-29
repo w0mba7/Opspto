@@ -68,7 +68,7 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
       
       if (retroMode) {
         setTimeout(() => {
-          retroSound.playPunch(); // Play punch sound on success
+          retroSound.playPunch();
           toast.success(`FIGHT! ${response.data.name.toUpperCase()}!`);
           onLogin(response.data);
         }, 500);
@@ -78,6 +78,48 @@ export default function LoginPage({ onLogin, onAdminLogin }) {
       }
     } catch (error) {
       setShowGlove(false);
+      if (retroMode) {
+        retroSound.playError();
+      }
+      const message = error.response?.data?.detail || "Employee not found";
+      toast.error(retroMode ? "TKO! NOT FOUND!" : message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGuestLogin = async () => {
+    if (retroMode) {
+      await retroSound.unlock();
+      retroSound.playStart();
+      setShowGlove(true);
+      setTimeout(() => {
+        toast.success(retroMode ? "SPECTATOR MODE!" : "Welcome, Guest!");
+        onLogin({ 
+          id: 'guest', 
+          name: 'Guest', 
+          first_name: 'Guest',
+          isGuest: true,
+          vacation_balance: 0,
+          mydays_balance: 0,
+          caregiving_balance: 0,
+          bereavement_balance: 0
+        });
+      }, 500);
+    } else {
+      toast.success("Welcome, Guest!");
+      onLogin({ 
+        id: 'guest', 
+        name: 'Guest', 
+        first_name: 'Guest',
+        isGuest: true,
+        vacation_balance: 0,
+        mydays_balance: 0,
+        caregiving_balance: 0,
+        bereavement_balance: 0
+      });
+    }
+  };;
       if (retroMode) {
         retroSound.playError();
       }
