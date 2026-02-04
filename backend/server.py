@@ -76,7 +76,6 @@ class Employee(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str
     first_name: str
-    email: Optional[str] = None
     vacation_balance: float = DEFAULT_PTO["vacation"]
     mydays_balance: float = DEFAULT_PTO["mydays"]
     caregiving_balance: float = DEFAULT_PTO["caregiving"]
@@ -86,7 +85,6 @@ class EmployeeResponse(BaseModel):
     id: str
     name: str
     first_name: str
-    email: Optional[str] = None
     vacation_balance: float
     mydays_balance: float
     caregiving_balance: float
@@ -126,7 +124,6 @@ class EmployeeBalanceUpdate(BaseModel):
     mydays_balance: Optional[float] = None
     caregiving_balance: Optional[float] = None
     bereavement_balance: Optional[float] = None
-    email: Optional[str] = None
 
 class AdminPTOCreate(BaseModel):
     employee_id: str
