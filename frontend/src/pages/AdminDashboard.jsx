@@ -212,14 +212,13 @@ export default function AdminDashboard({ onLogout }) {
         vacation_balance: parseFloat(editBalance.vacation),
         mydays_balance: parseFloat(editBalance.mydays),
         caregiving_balance: parseFloat(editBalance.caregiving),
-        bereavement_balance: parseFloat(editBalance.bereavement),
-        email: editBalance.email || ""
+        bereavement_balance: parseFloat(editBalance.bereavement)
       });
-      toast.success(`Updated ${editBalance.employee.name}'s info`);
+      toast.success(`Updated ${editBalance.employee.name}'s balances`);
       setEditBalanceModal(false);
       fetchData();
     } catch (error) {
-      toast.error("Failed to update employee");
+      toast.error("Failed to update balance");
     }
   };
 
