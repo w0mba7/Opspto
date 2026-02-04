@@ -467,12 +467,8 @@ async def approve_pto_request(request_id: str):
         {"$set": {"status": "approved"}}
     )
     
-    # Get employee email for notification
-    employee = await db.employees.find_one({"id": pto_request["employee_id"]}, {"_id": 0})
-    employee_email = employee.get("email") if employee else None
-    
-    # Send notification to employee
-    asyncio.create_task(notify_employee_approved(employee_email, pto_request["employee_name"], pto_request))
+    # Placeholder for employee notification (not yet implemented)
+    asyncio.create_task(notify_employee_approved(pto_request["employee_name"], pto_request))
     
     return {"success": True, "message": "Request approved"}
 
