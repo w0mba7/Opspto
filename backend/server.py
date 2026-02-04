@@ -209,43 +209,15 @@ async def notify_admin_auto_approved(request: dict):
     """
     await send_email_async(ADMIN_EMAIL, subject, html)
 
-async def notify_employee_approved(employee_email: Optional[str], employee_name: str, request: dict):
-    if not employee_email:
-        logging.info(f"No email configured for {employee_name}, skipping approval notification")
-        return
-    subject = f"✅ Your PTO Request Has Been Approved"
-    html = f"""
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #22c55e;">Request Approved!</h2>
-        <p>Hi {employee_name.split()[0]},</p>
-        <p>Your time off request has been approved.</p>
-        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
-            <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Type:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{request['pto_type'].title()}</td></tr>
-            <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Dates:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{', '.join(request['dates'])}</td></tr>
-        </table>
-        <p style="color: #666;">Enjoy your time off!</p>
-    </div>
-    """
-    await send_email_async(employee_email, subject, html)
+async def notify_employee_approved(employee_name: str, request: dict):
+    # Placeholder for future employee email notifications
+    # Currently not sending to employees - requires email field implementation
+    pass
 
-async def notify_employee_rejected(employee_email: Optional[str], employee_name: str, request: dict):
-    if not employee_email:
-        logging.info(f"No email configured for {employee_name}, skipping rejection notification")
-        return
-    subject = f"❌ Your PTO Request Has Been Declined"
-    html = f"""
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #ef4444;">Request Declined</h2>
-        <p>Hi {employee_name.split()[0]},</p>
-        <p>Unfortunately, your time off request has been declined.</p>
-        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
-            <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Type:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{request['pto_type'].title()}</td></tr>
-            <tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><strong>Dates:</strong></td><td style="padding: 8px; border-bottom: 1px solid #eee;">{', '.join(request['dates'])}</td></tr>
-        </table>
-        <p style="color: #666;">Please speak with your manager if you have questions.</p>
-    </div>
-    """
-    await send_email_async(employee_email, subject, html)
+async def notify_employee_rejected(employee_name: str, request: dict):
+    # Placeholder for future employee email notifications
+    # Currently not sending to employees - requires email field implementation
+    pass
 
 # Initialize data on startup
 @app.on_event("startup")
